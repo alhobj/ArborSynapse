@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feedback workspace</title>{% include 'style.html' %}</head><body><main>{% include 'teacher_navigation.html' %}
+<header class="hero"><p class="eyebrow">Feedback & revision</p><h1>{{ learner.name }}</h1><p>{{ learner.class_name }} &middot; {{ learner.id }}</p></header>
+{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+{% if aid %}<form method="get" class="card filter-form"><input type="hidden" name="class_key" value="{{ request.values.get('class_key', session.get('entered_class', '')) }}"><label>Assessment <select name="assessment">{% for id in aids %}<option value="{{ id }}" {% if id == aid %}selected{% endif %}>{{ data.assessments[id].name }}</option>{% endfor %}</select></label><button type="submit">Open assessment</button></form>
+<section class="card"><h2>Teacher feedback draft</h2><p>Save a comment and one revision task per line. Drafts remain teacher-only. Preview the saved draft before publishing.</p>
+{% if record.published_at %}<p class="tag">Last published {{ record.published_at }}</p>{% endif %}
+{% if record.comment != record.published_comment or record.tasks != record.published_tasks %}<p class="notice">There are unpublished changes.</p>{% endif %}
+<form method="post" action="{{ url_for('save_draft', sid=learner.id, aid=aid) }}" class="editor-form"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="version" value="{{ record.version }}">
+<label>Comment <textarea name="comment" rows="5" maxlength="4000">{{ record.comment }}</textarea></label>
+<label>Revision tasks <textarea name="tasks" rows="5" maxlength="5010">{{ record.tasks|join('\n') }}</textarea></label><p class="muted">Up to 10 tasks, 500 characters each. Publishing an empty draft removes previously published feedback for this assessment.</p><button type="submit">Save draft</button></form>
+{% if record.version %}<p><a href="{{ url_for('feedback_preview', sid=learner.id, aid=aid) }}">Preview saved draft and publish</a></p>{% endif %}
+<details><summary>Currently published feedback</summary><p>{{ record.published_comment or 'No published comment.' }}</p><ul>{% for task in record.published_tasks %}<li>{{ task }}</li>{% endfor %}</ul></details></section>
+{% else %}<p class="empty">This learner has no assessment memberships or results yet.</p>{% endif %}</main></body></html>

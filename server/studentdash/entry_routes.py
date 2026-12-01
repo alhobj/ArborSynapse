@@ -1,0 +1,399 @@
+"""Teacher-only class setup, assessment editing and score entry."""
+from datetime import date, datetime, timezone
+import json
+import secrets
+
+from flask import abort, Blueprint, redirect, render_template, request, session, url_for
+
+from .config import Config, ROOT
+from .local_tree import read_json
+from .render import load_hodder_graph, safe_export_label
+from .curriculum import catalog, selected_curriculum, node_index, next_steps
+from .entry import as_workbook
+from .entry import ClassStore, EntryError, assessment, save_assessment, save_scores, score_rows, summary_label
+from .import_routes import register_import_routes
+from .learning import intervention_rows, save_learning_plan
+from .teacher_navigation import register_navigation
+from .question_levels import settings as level_settings
+from .curriculum_tree import tree, selection
+
+
+def register_entry_routes(app, base_config):
+    bp = Blueprint('entry', __name__)
+    store = ClassStore(base_config.workbook.parent / 'entered_classes')
+    register_navigation(app, store)
+    register_import_routes(app, store)
+    from .tree_export import register_tree_export
+    register_tree_export(app, store, base_config)
+
+    def active_config():
+        key = request.values.get('class_key', session.get('entered_class'))
+        if not key:
+            return base_config
+        source = store.path(key)
+        doc = store.read(key)
+        label = safe_export_label(doc['name'], 'Class')
+        folder = base_config.output / label
+        # Reuse the class's existing output directory even if its label changed.
+        if base_config.output.is_dir():
+            for candidate in sorted(base_config.output.iterdir(), key=lambda path: (path != folder, path.name)):
+                if not candidate.is_dir() or candidate.is_symlink():
+                    continue
+                try:
+                    owner = json.loads((candidate / 'generation.json').read_text(encoding='utf-8')).get('class_id')
+                except (OSError, ValueError, AttributeError):
+                    continue
+                if owner == key:
+                    return Config(source, candidate)
+        duplicate = any(other['id'] != key and
+                        safe_export_label(other['name'], 'Class').casefold() == label.casefold()
+                        for other in store.list())
+        if duplicate:
+            return Config(source, base_config.output / f'{label} [{key}]')
+        if folder.exists():
+            try:
+                owner = json.loads((folder / 'generation.json').read_text(encoding='utf-8')).get('class_id')
+            except (OSError, ValueError, AttributeError):
+                owner = None
+            if owner != key:
+                folder = base_config.output / f'{label} [{key}]'
+        return Config(source, folder)
+
+    @app.url_defaults
+    def keep_class_context(endpoint, values):
+        if endpoint in {'index', 'generate', 'feedback_editor', 'feedback_preview', 'save_draft',
+                        'publish_feedback', 'record_attempt', 'preview', 'portability.transfer', 'portability.download'}:
+            values.setdefault('class_key', request.values.get('class_key', session.get('entered_class', '')))
+
+    def version():
+        try:
+            return int(request.form['version'])
+        except (ValueError, KeyError):
+            raise EntryError('Reload this page before saving; its version is missing.') from None
+
+    def payload():
+        try:
+            return json.loads(request.form.get('payload', ''))
+        except ValueError:
+            raise EntryError('The form could not be read. Keep this page open and retry.') from None
+
+    @bp.before_request
+    def token():
+        session.setdefault('csrf_token', secrets.token_urlsafe(32))
+
+    @bp.errorhandler(EntryError)
+    def invalid(error):
+        return render_template('entry_error.html', error=str(error)), 400
+
+    @bp.route('/classes', methods=['GET', 'POST'])
+    def classes():
+        error = None
+        if request.method == 'POST':
+            try:
+                chosen = request.form.get('curriculum_id', '')
+                curriculum = selected_curriculum(chosen) if chosen else None
+                profile = dict(curriculum.get('profile', {'categories': curriculum.get('categories', {})}), curriculum=curriculum) if curriculum else None
+                doc = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
+                session['entered_class'] = doc['id']
+                return redirect(url_for('entry.class_page', key=doc['id']), code=303)
+            except ValueError as exc:
+                error = str(exc)
+        return render_template('classes.html', classes=store.list(), curricula=catalog().values(), error=error), 400 if error else 200
+
+    @bp.route('/setup', methods=['GET', 'POST'])
+    def setup():
+        from .course_setup import course_nodes, parse_course, syllabus_prompt
+        language = request.values.get('language', 'en')
+        if language not in {'en', 'nb'}:
+            language = 'en'
+        values = {name: request.form.get(name, '') for name in ('subject', 'book', 'guidance', 'raw', 'name', 'roster')}
+        action = request.form.get('action')
+        profile, error = None, None
+        if action in {'review', 'create'}:
+            try:
+                profile = parse_course(values['raw'], values['subject'], values['book'], language)
+                if action == 'create':
+                    doc = store.create(values['name'], values['roster'], profile)
+                    session['entered_class'] = doc['id']
+                    return redirect(url_for('entry.class_page', key=doc['id']), code=303)
+            except (ValueError, EntryError) as exc:
+                error = str(exc)
+        return render_template('course_setup.html', language=language, values=values, profile=profile, error=error,
+                               nodes=course_nodes(profile['curriculum']) if profile else [],
+                               prompt=syllabus_prompt(values['subject'], values['book'], values['guidance'], language)
+                               if values['subject'] else ''), 400 if error else 200
+
+    @bp.route('/classes/<key>/course-tree', methods=['GET', 'POST'])
+    def course_tree(key):
+        from .course_setup import course_nodes
+        doc = store.read(key)
+        curriculum = doc['profile'].get('curriculum') or {}
+        if curriculum.get('id') != 'custom-course':
+            abort(404)
+        if request.method == 'POST':
+            allowed = node_index(curriculum)
+            selected = set(request.form.getlist('covered'))
+            if selected - allowed.keys():
+                raise EntryError('Choose topics from this course tree.')
+            doc.setdefault('learning', {})['covered_course_topics'] = [key for key in allowed if key in selected]
+            store.save(doc, version())
+            return redirect(url_for('entry.course_tree', key=key, saved=1), code=303)
+        return render_template('course_tree.html', curriculum=curriculum, nodes=course_nodes(curriculum),
+                               back=url_for('entry.class_page', key=key), evidence={}, questions={},
+                               covered=doc.get('learning', {}).get('covered_course_topics', []),
+                               editor=True, csrf_token=session['csrf_token'], version=doc['version'],
+                               saved=request.args.get('saved') == '1',
+                               node_labels={node['id']: node['label'] for node in curriculum['nodes']})
+
+    @bp.post('/classes/legacy')
+    def legacy():
+        session.pop('entered_class', None)
+        return redirect(url_for('index'), code=303)
+
+    @bp.route('/classes/<key>', methods=['GET', 'POST'])
+    def class_page(key):
+        doc = store.read(key)
+        session['entered_class'] = key
+        is_math = (doc['profile'].get('curriculum') or {}).get('id') == 'math-ai-sl-2021'
+        math_topics = [
+            dict(node, chapter=int(node['code'][:-1])) for node in load_hodder_graph()['nodes']
+        ] if is_math else []
+        is_chemistry = (doc['profile'].get('curriculum') or {}).get('id') == 'chemistry-2025'
+        chemistry_topics = []
+        if is_chemistry:
+            registry = ROOT.parent / 'tree/local-package/curriculum.json'
+            if registry.is_file():
+                for node in read_json(registry)['nodes']:
+                    kind, number = node['code'].split()
+                    major, section, statement = map(int, number.split('.'))
+                    chemistry_topics.append(dict(node, chapter=f'{kind} {major}',
+                        section=f'{kind[0]}{major}.{section}', order=(kind != 'Structure', major, section, statement)))
+                chemistry_topics.sort(key=lambda node: node['order'])
+        error = None
+        if request.method == 'POST':
+            try:
+                if request.form.get('action') == 'math_coverage':
+                    if not is_math:
+                        abort(404)
+                    covered = set(request.form.getlist('covered'))
+                    allowed = [node['id'] for node in math_topics]
+                    if covered.difference(allowed):
+                        raise EntryError('Choose topics from this class’s Mathtree.')
+                    doc.setdefault('learning', {})['covered_math_topics'] = [
+                        code for code in allowed if code in covered
+                    ]
+                    store.save(doc, version())
+                    session['coverage_message'] = 'Mathtree coverage saved.'
+                    return redirect(url_for('entry.class_page', key=key, _anchor='mathtree-coverage'), code=303)
+                if request.form.get('action') == 'chemistry_coverage':
+                    if not is_chemistry or not chemistry_topics:
+                        abort(404)
+                    covered = set(request.form.getlist('covered'))
+                    allowed = [node['id'] for node in chemistry_topics]
+                    if covered.difference(allowed):
+                        raise EntryError('Choose topics from this class’s Chemistree.')
+                    doc.setdefault('learning', {})['covered_chemistry_topics'] = [
+                        node_id for node_id in allowed if node_id in covered
+                    ]
+                    store.save(doc, version())
+                    session['coverage_message'] = 'Chemistree coverage saved.'
+                    return redirect(url_for('entry.class_page', key=key, _anchor='chemistry-coverage'), code=303)
+                if request.form.get('action') == 'levels':
+                    levels = request.form.getlist('course_levels')
+                    allowed = level_settings(doc)['course_options']
+                    if not levels or any(level not in allowed for level in levels):
+                        raise EntryError('Choose one or more configured class levels.')
+                    doc['course_levels'] = list(dict.fromkeys(levels))
+                    store.save(doc, version())
+                    session['level_message'] = 'Class level settings saved. Existing assessments and scoring rules are unchanged.'
+                    return redirect(url_for('portability.transfer', class_key=key), code=303)
+                store.add_students(key, request.form.get('roster', ''), version())
+                return redirect(url_for('entry.class_page', key=key), code=303)
+            except EntryError as exc:
+                error = str(exc)
+        kind = request.args.get('assessment_type', '')
+        if kind not in {'', 'assessment', 'exit_ticket'}:
+            abort(400, description='Unknown assessment type.')
+        visible_assessments = [a for a in doc['assessments'] if not kind or a.get('assessment_type', 'assessment') == kind]
+        return render_template('class_entry.html', doc=doc, math_topics=math_topics, chemistry_topics=chemistry_topics,
+                               coverage_message=session.pop('coverage_message', None),
+                               visible_assessments=visible_assessments, error=error, draft_message=session.pop('draft_message', None)), 400 if error else 200
+
+    @bp.route('/classes/<key>/curriculum', methods=['GET', 'POST'])
+    def curriculum_review(key):
+        doc = store.read(key)
+        curriculum = doc['profile'].get('curriculum')
+        if request.method == 'POST':
+            if not curriculum:
+                try:
+                    doc['profile']['curriculum'] = selected_curriculum(request.form.get('curriculum_id', ''))
+                except ValueError as exc:
+                    raise EntryError(str(exc)) from exc
+            else:
+                allowed = node_index(curriculum)
+                for item in doc['assessments']:
+                    for q in item['questions']:
+                        links = request.form.getlist('node-' + q['id'])
+                        if any(k not in allowed for k in links):
+                            raise EntryError('Choose links from the captured class curriculum.')
+                        if links != q.get('curriculum_nodes', []):
+                            q.setdefault('curriculum_history', []).append(dict(
+                                previous=list(q.get('curriculum_nodes', [])), selected=links,
+                                source='teacher', date=datetime.now(timezone.utc).isoformat()))
+                        q['curriculum_nodes'] = list(dict.fromkeys(links))
+                        q['curriculum_review'] = dict(status='reviewed', source='teacher')
+            store.save(doc, version())
+            return redirect(url_for('entry.curriculum_review', key=key), code=303)
+        return render_template('curriculum_review.html', doc=doc, curriculum=curriculum,
+                               nodes=node_index(curriculum or {}), curriculum_tree=tree(curriculum), curricula=catalog().values())
+
+    @bp.route('/classes/<key>/learning', methods=['GET', 'POST'])
+    def learning_workspace(key):
+        doc = store.read(key)
+        session['entered_class'] = key
+        data = as_workbook(store.path(key))
+        nodes = node_index(data.curriculum or {})
+        workspace_path = Config(store.path(key), base_config.output).workspace
+        from .learning import completed_tickets
+        ticket_rows = []
+        # Read completed tickets through learner-scoped views, not answer-key definitions.
+        for sid in data.students:
+            for ticket in completed_tickets(workspace_path, sid):
+                if not any(t['id']=='interactive:'+ticket['ticket_id'] for t in ticket_rows):
+                    ticket_rows.append(dict(id='interactive:'+ticket['ticket_id'], title=ticket['title']))
+        for ticket in data.exit_tickets:
+            if not any(t['id']=='reflection:'+ticket.id for t in ticket_rows):
+                ticket_rows.append(dict(id='reflection:'+ticket.id, title=ticket.prompt))
+        if request.method == 'POST':
+            if request.form.get('action') == 'ticket-links':
+                links = {}
+                for ticket in ticket_rows:
+                    selected = request.form.getlist('ticket-'+ticket['id'])
+                    if any(node not in nodes for node in selected):
+                        raise EntryError('Choose ticket links from the class curriculum.')
+                    links[ticket['id']] = list(dict.fromkeys(selected))
+                doc.setdefault('learning', {}).setdefault('ticket_links', {}).update(links)
+                store.save(doc, version())
+            elif request.form.get('action') == 'remove':
+                kind = request.form.get('collection')
+                if kind not in {'interventions', 'exams'}:
+                    raise EntryError('Choose an existing plan.')
+                items = doc.get('learning', {}).get(kind, [])
+                item_id = request.form.get('id')
+                if not any(i['id']==item_id for i in items):
+                    raise EntryError('That plan is no longer available.')
+                doc['learning'][kind] = [i for i in items if i['id']!=item_id]
+                store.save(doc, version())
+            else:
+                raw = dict(request.form)
+                raw.update(nodes=request.form.getlist('nodes'), students=request.form.getlist('students'))
+                save_learning_plan(store, key, version(), raw)
+            return redirect(url_for('entry.learning_workspace', key=key), code=303)
+        node = request.args.get('node', '')
+        skill = request.args.get('skill', '')
+        since = request.args.get('since', '')
+        skills = sorted({t.category+': '+t.tag for t in data.question_tags})
+        if (node and node not in nodes) or (skill and skill not in skills):
+            raise EntryError('Select a topic or skill from this class.')
+        if since:
+            try:
+                date.fromisoformat(since)
+            except ValueError:
+                raise EntryError('Enter a valid evidence start date.') from None
+        rows = intervention_rows(data, node, skill, since, workspace_path)
+        return render_template('learning_teacher.html', doc=doc, nodes=nodes, skills=skills,
+                               rows=rows, selected_node=node, selected_skill=skill, since=since,
+                               today=date.today().isoformat(), ticket_rows=ticket_rows)
+
+    @bp.get('/classes/<key>/students/<sid>/next')
+    def student_next(key, sid):
+        data = as_workbook(store.path(key))
+        if sid not in data.students:
+            abort(404)
+        # Teacher preview is private; shared snapshots contain only this learner's plan.
+        return render_template('next_steps.html', plan=next_steps(data, sid), resource_base='/practice/')
+
+    @bp.route('/classes/<key>/assessments/new', methods=['GET', 'POST'])
+    @bp.route('/classes/<key>/assessments/<aid>/edit', methods=['GET', 'POST'])
+    def edit(key, aid=None):
+        doc = store.read(key)
+        session['entered_class'] = key
+        item = assessment(doc, aid) if aid else dict(name='', date=date.today().isoformat(), description='',
+            participants=[s['id'] for s in doc['students']], questions=[dict(number='1', marks='', text='', tags={}, curriculum='')])
+        error = None
+        form_version = doc['version']
+        if request.method == 'POST':
+            try:
+                form_version = version()
+                submitted = payload()
+                if isinstance(submitted, dict):
+                    item = submitted
+                saved = save_assessment(store, key, aid, submitted, form_version)
+                return redirect(url_for('entry.scores', key=key, aid=saved, saved='1'), code=303)
+            except EntryError as exc:
+                error = str(exc)
+        return render_template('assessment_entry.html', doc=doc, item=item, aid=aid,
+                               form_version=form_version, error=error, curriculum_nodes=node_index(doc['profile'].get('curriculum', {})), curriculum_selection=selection(doc['profile'].get('curriculum', {}))), 400 if error else 200
+
+    @bp.route('/classes/<key>/assessments/<aid>/confidence-correction', methods=['GET', 'POST'])
+    def confidence_correction(key, aid):
+        from copy import deepcopy
+        from .confidence import correct_scored_question
+        doc = store.read(key)
+        item = assessment(doc, aid)
+        qid = request.values.get('question', '')
+        question = next((q for q in item['questions'] if q['id'] == qid), None)
+        if request.method == 'POST':
+            if request.form.get('confirm') != 'archive':
+                raise EntryError('Explicitly confirm archiving the scored question and changing totals.')
+            correct_scored_question(store, key, aid, qid, version())
+            return redirect(url_for('entry.scores', key=key, aid=aid, saved='1'), code=303)
+        revised = deepcopy(item)
+        revised['questions'] = [q for q in item['questions'] if q['id'] != qid]
+        totals = [(student['name'], summary_label(item, student['id']), summary_label(revised, student['id']))
+                  for student in score_rows(doc, item)] if question else []
+        return render_template('confidence_correction.html', doc=doc, item=item, question=question,
+                               previous_maximum=sum(q['marks'] for q in item['questions']),
+                               new_maximum=sum(q['marks'] for q in revised['questions']), totals=totals)
+
+    @bp.route('/classes/<key>/assessments/<aid>/scores', methods=['GET', 'POST'])
+    def scores(key, aid):
+        doc = store.read(key)
+        session['entered_class'] = key
+        item = assessment(doc, aid)
+        students = score_rows(doc, item)
+        rows = []
+        for student in students:
+            row = []
+            for q in item['questions']:
+                value = item['scores'].get(student['id'], {}).get(q['id'], {'status': 'pending'})
+                row.append(f"{value['score']:g}" if value['status'] == 'graded' else
+                           ('' if value['status'] == 'pending' else value['status'][0].upper()))
+            rows.append(row)
+        error, cells = None, {}
+        form_version = doc['version']
+        if request.method == 'POST':
+            try:
+                form_version = version()
+                submitted = payload()
+                if isinstance(submitted, list) and len(submitted) == len(students) and all(isinstance(r, list) and len(r) == len(item['questions']) for r in submitted):
+                    rows = submitted
+                try:
+                    student_order = json.loads(request.form['student_order']) if 'student_order' in request.form else None
+                except ValueError as exc:
+                    raise EntryError('Invalid student row order. Reload before saving.') from exc
+                save_scores(store, key, aid, submitted, form_version,
+                    {s['id']: request.form['confidence-' + s['id']] for s in students if 'confidence-' + s['id'] in request.form},
+                    student_order=student_order,
+                    suggested_grades={s['id']: request.form['grade-' + s['id']] for s in students
+                                      if 'grade-' + s['id'] in request.form})
+                return redirect(url_for('entry.scores', key=key, aid=aid, saved='1'), code=303)
+            except EntryError as exc:
+                error, cells = str(exc), exc.cells
+        totals = [summary_label(item, s['id']) for s in students]
+        return render_template('score_entry.html', doc=doc, item=item, students=students, rows=rows,
+                               totals=totals, form_version=form_version, error=error, cells=cells), 400 if error else 200
+
+    app.register_blueprint(bp)
+    app.register_error_handler(EntryError, lambda e: (render_template('entry_error.html', error=str(e)), 400))
+    return active_config

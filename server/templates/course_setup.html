@@ -1,0 +1,41 @@
+{% extends 'entry_base.html' %}
+{% macro topic_list(nodes) %}<ul>{% for node in nodes %}<li>{{ node.code }} {{ node.label }}{% if node.reference %} · {{ node.reference }}{% endif %}{% if node.book_reference %} · {{ node.book_reference }}{% endif %}{% if node.prerequisites %} <small>({{ node.prerequisites|join(', ') }})</small>{% endif %}{% if node.children %}{{ topic_list(node.children) }}{% endif %}</li>{% endfor %}</ul>{% endmacro %}
+{% block body %}
+{% set nb = language == 'nb' %}
+<h1>{{ 'Sett opp et fag' if nb else 'Set up a course' }}</h1>
+<p><a href="?language=en" lang="en">English</a> · <a href="?language=nb" lang="nb">Norsk bokmål</a></p>
+<form method="post" lang="{{ language }}">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<input type="hidden" name="language" value="{{ language }}">
+<section class="card">
+<h2>{{ '1. Fag og kilder' if nb else '1. Subject and sources' }}</h2>
+<label>{{ 'Fag' if nb else 'Subject' }} <input name="subject" required maxlength="200" value="{{ values.subject }}"></label>
+<label>{{ 'Vil du bruke en bestemt lærebok? Skriv tittel og utgave, eller la feltet stå tomt.' if nb else 'Use a specific textbook? Enter its title and edition, or leave blank.' }}
+<input name="book" maxlength="250" value="{{ values.book }}"></label>
+<label>{{ 'Veiledning om inndeling og kategorier (valgfritt)' if nb else 'Guidance on topic divisions and categories (optional)' }}
+<textarea name="guidance" rows="3" maxlength="3000">{{ values.guidance }}</textarea></label>
+<button name="action" value="prompt" formnovalidate>{{ 'Lag KI-prompt' if nb else 'Create AI prompt' }}</button>
+</section>
+{% if prompt %}
+<section class="card">
+<h2>{{ '2. Last opp læreplanen til KI-verktøyet' if nb else '2. Attach the syllabus in your AI tool' }}</h2>
+<p>{{ 'Kopier teksten nedenfor. Legg ved læreplanen og eventuelt innholdsfortegnelsen fra boka i KI-verktøyet.' if nb else 'Copy the prompt below. Attach the syllabus and, if using a textbook, its contents page in your AI tool.' }}</p>
+<textarea rows="10" readonly aria-label="AI prompt">{{ prompt }}</textarea>
+<label>{{ 'Lim inn JSON fra KI-verktøyet' if nb else 'Paste the JSON from your AI tool' }}
+<textarea name="raw" rows="10">{{ values.raw }}</textarea></label>
+<button name="action" value="review" formnovalidate>{{ 'Forhåndsvis fagoppsettet' if nb else 'Preview course setup' }}</button>
+</section>
+{% endif %}
+{% if profile %}
+<section class="card">
+<h2>{{ '3. Kontroller fagkart og kategorier' if nb else '3. Review the tree and classifications' }}</h2>
+<p>{{ 'Rediger JSON og forhåndsvis på nytt hvis noe må korrigeres.' if nb else 'Edit the JSON and preview again if anything needs correction.' }}</p>
+{{ topic_list(nodes) }}
+<dl>{% for key, items in profile.categories.items() %}<dt><strong>{{ profile.category_options[key].label }}</strong></dt><dd>{{ items|join(' · ') }}</dd>{% endfor %}</dl>
+<label>{{ 'Klassenavn' if nb else 'Class name' }} <input name="name" maxlength="200" required value="{{ values.name or values.subject }}"></label>
+<label>{{ 'Elevliste, ett navn per linje' if nb else 'Class roster, one name per line' }} <textarea name="roster" required rows="5">{{ values.roster }}</textarea></label>
+<button name="action" value="create">{{ 'Opprett klasse' if nb else 'Create class' }}</button>
+</section>
+{% endif %}
+</form>
+{% endblock %}

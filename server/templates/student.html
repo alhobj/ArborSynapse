@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ student.anonymous_id }} &middot; Learning progress</title>{% include 'style.html' %}{% include 'student_night.html' %}<link rel="stylesheet" href="{{ resource_base }}learning/learning-centre.css"></head>
+<body class="student-night">
+<a class="skip-link" href="#dashboard">Skip to dashboard</a>
+{% set navigation = [('overview', 'Overview', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'), ('next', 'My next steps', 'M5 12h14 m-6-6 6 6-6 6'), ('feedback', 'Teacher feedback', 'M21 11a8 8 0 0 1-8 8H7l-4 3V11a9 9 0 0 1 18 0Z M7 8h10 M7 12h7'), ('history', 'Assessments', 'M8 3v4 M16 3v4 M3 10h18 M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z'), ('questions', 'Question explorer', 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z M15 15l6 6'), ('revision', 'Revision plan', 'm3 6 2 2 4-4 M12 6h9 m-18 8 2 2 4-4 M12 14h9 M12 21h9'), ('resources', 'Resources', 'M12 5v16 M12 5C8 2 4 3 2 4v15c4-2 7-1 10 2 3-3 6-4 10-2V4c-2-1-6-2-10 1Z'), ('tickets', 'Exit tickets', 'M4 3h16v18H4z M8 8h8 M8 12h8 m-8 4 2 2 4-4'), ('attempts', 'Retry history', 'M3 11a9 9 0 1 1 3 8 M3 4v7h7 M12 7v5l3 2')] %}
+<aside class="dashboard-sidebar no-print" aria-label="Dashboard navigation">
+<div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">&#9682;</span><strong>Learning journal</strong></div>
+<span class="tag" title="{{ student.anonymous_id }}">Personal snapshot</span>
+<nav aria-label="Main choices"><button type="button" data-centre-action="home">Home</button><button type="button" data-centre-action="planner">Prepare for a test</button><button type="button" data-centre-action="history">My progress</button></nav><details><summary>Detailed results & feedback</summary><nav aria-label="Page sections">{% for key, label, path in navigation %}<a href="#all-{{ key }}" data-section-link="{{ key }}" {% if loop.first %}aria-current="location"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg><span>{{ label }}</span></a>{% endfor %}</nav></details>
+<p class="sidebar-note">Your personal snapshot<br>Available offline</p>
+</aside>
+<main id="dashboard" tabindex="-1">
+{% if local_dashboard_url|default(false) %}<p><a href="{{ local_dashboard_url }}">Back to my local dashboard & exit tickets</a></p>{% endif %}
+{% if draft_preview|default(false) %}<section class="card draft-banner"><h2>Teacher-only draft preview</h2><p>Previewing saved feedback for {{ draft_assessment }}. This draft is not in generated student snapshots.</p><p><a href="{{ editor_url }}">Back to editor</a></p><form class="no-print" method="post" action="{{ publish_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ draft_record.version }}"><button type="submit">Publish this saved draft</button></form><p>After publishing, regenerate dashboards in the teacher workspace.</p></section>{% endif %}
+
+
+<section id="student-centre" class="learning-centre" data-resource-base="{{ resource_base }}" aria-label="My learning home"></section>
+<script type="application/json" id="learning-context">{{ learning_context|tojson }}</script>
+<div id="student-details">
+<details class="snapshot-note"><summary>About this snapshot</summary><p>Learning snapshot &middot; Suggested grades are not official final grades. {% if student.question_authoritative %}Assessment totals reflect saved question marks. Incomplete assessments have no final total or grade.{% else %}Assessment totals are retained separately from question feedback.{% endif %}</p></details>
+<p class="no-print"><button type="button" id="print-snapshot" hidden>Print this view</button></p>
+{% if views is defined and views|length > 1 %}
+<div class="card" id="assessment-filter" hidden><label for="assessment">Show assessment</label> <select id="assessment"><option value="all">All assessments</option>{% for aid, name in student.assessment_options %}<option value="assessment-{{ aid }}">{{ name }}</option>{% endfor %}</select></div>
+{% endif %}
+{% macro groups(title, items, examples) %}
+<section class="card"><h3>{{ title }}</h3>
+{% for category in items %}<details><summary>{{ category.name }} <span class="muted">{{ '%.0f'|format(category.percent) }}% &middot; {{ category.questions|length }} graded questions</span></summary>
+<p>{{ '%g'|format(category.score) }} / {{ '%g'|format(category.maximum) }} marks{% if examples %} &middot; demonstration only{% endif %}</p>
+<progress max="100" value="{{ category.percent }}" aria-label="{{ category.name }} performance">{{ category.percent }}%</progress>
+{% if category.questions|length < 2 %}<p class="muted">Not enough evidence for a strength or work-on judgement: at least two graded questions are needed.</p>{% endif %}
+{% for q in category.questions %}<div class="question"><strong>{{ q.number }} &middot; {{ '%g'|format(q.score) }}/{{ '%g'|format(q.marks) }}</strong><p>{{ q.text }}</p><small>{% if q.assessment is defined %}{{ q.assessment }} &middot; {% endif %}{{ q.topic }} / {{ q.subtopic }} &middot; {{ q.verb }}</small></div>{% endfor %}
+</details>{% else %}<p class="empty">No graded question evidence yet.</p>{% endfor %}</section>
+{% endmacro %}
+{% for view in views|default([student]) %}
+{% set prefix = 'assessment-' + view.selected_assessment if view.selected_assessment else 'all' %}
+<section class="assessment-view" data-assessment="{{ 'assessment-' + view.selected_assessment if view.selected_assessment else 'all' }}" {% if view.selected_assessment %}hidden{% endif %}>
+<div class="stats" id="{{ prefix }}-overview" data-section="overview" tabindex="-1"><div class="stat"><strong>{{ '%.1f%%'|format(view.overall_percent) if view.overall_percent is not none else '-'  }}</strong><span>Recorded performance</span></div><div class="stat"><strong>{{ view.graded_count }}</strong><span>Graded assessments</span></div><div class="stat"><strong>{{ '%g'|format(view.total_score) }} / {{ '%g'|format(view.total_possible) }}</strong><span>Recorded marks</span></div></div>
+<section class="card" id="{{ prefix }}-next" data-section="next" tabindex="-1">{% set plan = view.next_plan %}{% include 'next_plan.html' %}</section>
+<section class="card feedback-card" id="{{ prefix }}-feedback" data-section="feedback" tabindex="-1"><h2>Teacher feedback & assigned tasks</h2>{% for feedback in view.feedback %}<article class="question"><h3>{{ feedback.assessment }}</h3><p style="white-space:pre-wrap">{{ feedback.comment }}</p>{% if feedback.tasks %}<ol>{% for task in feedback.tasks %}<li>{{ task }}</li>{% endfor %}</ol>{% endif %}</article>{% else %}<p class="empty">No published teacher feedback for this view yet.</p>{% endfor %}</section>
+<section class="card" id="{{ prefix }}-history" data-section="history" tabindex="-1"><h2>Assessment history</h2><p class="muted">Performance combines earned and possible marks across graded assessments. Each assessment uses its own grade boundaries when configured.</p>
+{% if view.history %}<div class="table-wrap"><table><thead><tr><th scope="col">Assessment</th><th scope="col">Marks</th><th scope="col">Performance</th><th scope="col">Suggested grade</th></tr></thead><tbody>
+{% for item in view.history %}<tr><td><strong>{{ item.name }}</strong><br><small>{{ item.date }} &middot; {{ 'Incomplete' if student.question_authoritative and item.status == 'pending' else item.status }}</small></td><td>{{ '%g'|format(item.score) if item.score is not none else '-'  }} / {{ '%g'|format(item.maximum) }}</td><td>{{ '%.1f%%'|format(item.percent) if item.percent is not none else 'Not graded' }}</td><td>{{ item.grade if item.grade is not none else '-'  }}{% if item.grade is not none %} / 7{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No assessment summaries recorded.</p>{% endif %}</section>
+<section class="section" id="{{ prefix }}-questions" data-section="questions" tabindex="-1"><p class="eyebrow">Question explorer</p><h2>See what contributes to a category</h2>
+{% if view.using_examples %}<p class="notice"><strong>Fictional practice example &middot; not your results.</strong> Demonstration questions do not contribute to assessment totals.</p>{% else %}<p class="muted">Only graded questions count towards category percentages. Zero is a score; absent, exempt, missing and pending questions are excluded. Category evidence may be incomplete and may differ from assessment totals.</p>{% endif %}
+<div class="grid">{{ groups('Topics', view.topics, view.using_examples) }}{{ groups('Command terms', view.verbs, view.using_examples) }}</div><div class="section">{{ groups('Subtopics', view.subtopics, view.using_examples) }}</div>
+<section class="card"><h3>Question records</h3>{% for q in view.questions %}<div class="question"><strong>{{ q.assessment }} &middot; {{ q.number }} &middot; {{ q.status }}</strong><p>{{ q.text }}</p><small>{{ '%g'|format(q.score) if q.score is not none else '-'  }}/{{ '%g'|format(q.marks) }} &middot; {{ q.topic }} / {{ q.subtopic }} &middot; {{ q.verb }}</small></div>{% else %}<p class="empty">No linked question records in this view.</p>{% endfor %}</section></section>
+<section class="section" id="{{ prefix }}-revision" data-section="revision" tabindex="-1"><p class="eyebrow">Next steps</p><h2>Turn feedback into a plan</h2><div class="grid"><section class="card"><h3>Command-term strengths</h3><p>{{ view.strengths|join(', ') or 'Not enough supporting evidence yet' }}</p><p class="muted">At least two graded questions and 75% of available marks. A learning hint, not a diagnosis.</p></section><section class="card"><h3>Command terms to practise</h3><p>{{ view.work_on|join(', ') or 'No work-on hint supported yet' }}</p><p class="muted">At least two graded questions and fewer than 50% of available marks.</p></section></div>
+<section class="card section"><h3>Your revision plan</h3><p class="muted">Up to three graded questions with the most marks to recover in this view. Retry each without notes, then check your reasoning with your teacher. These are practice suggestions, not a judgement about a whole topic.</p>
+{% for task in view.revision %}<article class="question"><label class="revision-task"><input type="checkbox" data-task="{{ task.key }}"><strong>Retry {{ task.assessment }} &middot; {{ task.number }}</strong></label><p>{{ task.text }}</p><small>{{ '%g'|format(task.score) }}/{{ '%g'|format(task.marks) }} marks &middot; {{ task.topic }}</small>{% for resource in task.resources %}<details><summary>Revision help: {{ resource.title }}</summary><p>{{ resource.content }}</p></details>{% endfor %}</article>{% else %}<p class="empty">No graded questions with lost marks in this view. Ungraded work does not create revision tasks.</p>{% endfor %}
+<p class="muted no-print checklist-storage">Check off questions after practising. Without browser storage, checks last only while this page is open.</p></section>
+<section class="card section" id="{{ prefix }}-resources" data-section="resources" tabindex="-1"><h3>Topic resources & practice</h3>{% for resource in view.resources %}<article class="question"><h4>{{ resource.title }}</h4><small>{{ resource.topic }}</small><p>{{ resource.content }}</p></article>{% else %}<p class="empty">No resources configured for these question topics.</p>{% endfor %}</section>
+<section class="card" id="{{ prefix }}-tickets" data-section="tickets" tabindex="-1"><h3>Exit-ticket history</h3>{% for ticket in view.tickets %}<article class="question"><strong>{{ ticket.date }} &middot; {{ ticket.assessment }}</strong><p>{{ ticket.prompt }}</p><p><strong>Your reflection:</strong> {{ ticket.response or 'No response recorded.' }}</p><p><strong>Teacher feedback:</strong> {{ ticket.feedback or 'No feedback recorded yet.' }}</p></article>{% else %}<p class="empty">No exit tickets recorded for this view.</p>{% endfor %}</section></section>
+<section class="card" id="{{ prefix }}-attempts" data-section="attempts" tabindex="-1"><h2>Revision-attempt history</h2><p class="muted">Compare each attempt with the original marks recorded when the attempt was added. These attempts do not change your assessment totals or grades.</p>{% for attempt in view.attempts %}<article class="question"><strong>{{ attempt.date }} &middot; {{ attempt.assessment }} &middot; {{ attempt.number }}</strong><p>{{ attempt.text }}</p><p>Original {{ '%g'|format(attempt.original) }}/{{ '%g'|format(attempt.maximum) }} &rarr; Attempt {{ '%g'|format(attempt.score) }}/{{ '%g'|format(attempt.maximum) }} <strong>({{ '%+g'|format(attempt.change) }} marks)</strong></p><p>{{ attempt.note }}</p></article>{% else %}<p class="empty">No revision attempts recorded for this view.</p>{% endfor %}</section>
+</section>{% endfor %}
+</div><footer class="footer">{{ student.anonymous_id }} &middot; Generated {{ student.generated_at }} &middot; Works offline. Keep this personal snapshot private.</footer>
+</main>
+<script type="text/javascript">
+{% include 'student_navigation.js' %}
+const filter = document.getElementById('assessment-filter');
+const printButton = document.getElementById('print-snapshot');
+printButton.hidden = false;
+printButton.addEventListener('click', () => window.print());
+if (filter) {
+  filter.hidden = false;
+  document.getElementById('assessment').addEventListener('change', event => {
+    document.querySelectorAll('.assessment-view').forEach(section => {
+      section.hidden = section.dataset.assessment !== event.target.value;
+    });
+    updateNavigation();
+  });
+}
+let canSave = false;
+try {
+  localStorage.setItem('studentdash:storage-test', '1');
+  localStorage.removeItem('studentdash:storage-test');
+  canSave = true;
+} catch (_) { /* Offline file storage may be unavailable. The checklist still works. */ }
+const checklist = [...document.querySelectorAll('[data-task]')];
+const storageMessage = () => document.querySelectorAll('.checklist-storage').forEach(note => {
+  note.textContent = canSave ? 'Checks are saved in this browser on this device. They are not sent to your teacher and do not change grades.' : 'Checks last while this page is open. Browser storage is unavailable; they are not sent to your teacher.';
+});
+checklist.forEach(box => {
+  const key = 'studentdash:revision:' + box.dataset.task;
+  if (canSave) {
+    try { box.checked = localStorage.getItem(key) === 'done'; } catch (_) { canSave = false; }
+  }
+  box.addEventListener('change', () => {
+    checklist.filter(other => other.dataset.task === box.dataset.task).forEach(other => { other.checked = box.checked; });
+    if (canSave) {
+      try { if (box.checked) localStorage.setItem(key, 'done'); else localStorage.removeItem(key); }
+      catch (_) { canSave = false; storageMessage(); }
+    }
+  });
+});
+storageMessage();
+</script>
+{% if learning_context.profile %}<script>window.PRACTICE_EMBEDDED=true;</script><script src="{{ resource_base }}{{ learning_context.profile }}/learning-catalog.js"></script><script src="{{ resource_base }}{{ learning_context.profile }}/learning.js"></script>{% endif %}
+<script src="{{ resource_base }}learning/learning-state.js"></script><script src="{{ resource_base }}learning/student-centre.js"></script></body></html>

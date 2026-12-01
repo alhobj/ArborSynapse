@@ -1,0 +1,3 @@
+<h2>Suggested next steps</h2><p>{{ plan.reason }}</p>
+{% if plan.focus %}<p><strong>{{ plan.focus.label }}</strong> · {{ plan.focus.assessment }} · Question {{ plan.focus.number }} · {{ '%g'|format(plan.focus.score) }}/{{ '%g'|format(plan.focus.marks) }}</p><p>Revisit this curriculum part, explain your method, and discuss any remaining uncertainty with your teacher.</p>{% endif %}
+{% if plan.unmapped %}<p>{{ plan.unmapped }} graded questions have no curriculum references.</p>{% endif %}

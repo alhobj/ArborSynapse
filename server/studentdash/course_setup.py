@@ -1,0 +1,102 @@
+"""Create a classroom profile from teacher-reviewed syllabus metadata."""
+import json
+import re
+
+from .curriculum import validate_curriculum, node_index
+from .entry import EntryError
+
+COURSE_SCHEMA = 'genarbor-course-v1'
+IDENTIFIER = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}\Z')
+
+
+def syllabus_prompt(subject, book, guidance, language):
+    example = {
+        'schema': COURSE_SCHEMA,
+        'nodes': [{'id': 'topic-1', 'code': '1', 'title': 'Example topic', 'parent': None,
+                   'prerequisites': [], 'reference': 'Syllabus p. 4', 'book_reference': ''}],
+        'categories': [{'id': 'action_verbs', 'name': 'Action verbs', 'values': ['Explain']}],
+        'action_verb_category': 'action_verbs',
+    }
+    name = 'Norwegian Bokmål' if language == 'nb' else 'English'
+    instructions = (
+        f'Create a course map for {subject} in {name} using the syllabus I attach. '
+        'Return one JSON object only. Use the schema and field names below. '
+        'Divide the syllabus into meaningful sections and assessable subtopics. Use concise titles and cite '
+        'the syllabus section or page in reference. Preserve official codes where provided. '
+        'Use stable unique IDs without spaces. Use parent for hierarchy and prerequisites only for clear learning dependencies. '
+        'Do not invent objectives, references or dependencies. Leave unsupported reference fields empty. '
+        'Propose clearly named question-classification categories from the syllabus, such as skills, action verbs, '
+        'task context or methods where relevant. Give each category distinct values a teacher could apply to '
+        'assessment questions. Name the action-verb category by ID, or use null if none applies. '
+        'Use the textbook for chapter ordering or book_reference only when a contents page or other source is supplied. '
+        'Keep syllabus references even when using book chapters. Do not infer textbook chapter numbers from its title. '
+        'Do not include student names, scores, answers or personal data.'
+    )
+    inputs = {'subject': subject, 'textbook': book or None, 'teacher_guidance': guidance or None}
+    return instructions + '\n\n' + json.dumps(inputs, ensure_ascii=False, indent=2) + '\n\n' + json.dumps(example, indent=2)
+
+
+def _text(value, limit=250, required=False):
+    if not isinstance(value, str) or len(value) > limit or required and not value.strip():
+        raise EntryError('Check the required text fields and their lengths.')
+    return value.strip()
+
+
+def _id(value):
+    if not isinstance(value, str) or not IDENTIFIER.fullmatch(value):
+        raise EntryError('Use IDs of at most 64 letters, numbers, dots, dashes or underscores.')
+    return value
+
+
+def parse_course(raw, subject, book, language):
+    raw = raw.strip()
+    fenced = re.fullmatch(r'```(?:json)?\s*\n(.*?)\n```', raw, re.S | re.I)
+    if fenced:
+        raw = fenced[1]
+    try:
+        value = json.loads(raw)
+    except (ValueError, RecursionError) as error:
+        raise EntryError('Paste the complete course JSON.') from error
+    if not isinstance(value, dict) or value.get('schema') != COURSE_SCHEMA:
+        raise EntryError('Use the course JSON format from the setup prompt.')
+    rows = value.get('nodes')
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 400:
+        raise EntryError('Include between 1 and 400 syllabus topics.')
+    nodes = []
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get('prerequisites', []), list):
+            raise EntryError('Each topic must have an ID, title and valid prerequisite list.')
+        nodes.append(dict(id=_id(row.get('id')), label=_text(row.get('title'), required=True),
+                          code=_text(row.get('code', ''), 60), parent=_id(row['parent']) if row.get('parent') is not None else None,
+                          prerequisites=list(dict.fromkeys(_id(p) for p in row.get('prerequisites', []))),
+                          reference=_text(row.get('reference', '')), book_reference=_text(row.get('book_reference', ''))))
+    categories, options = {}, {}
+    specs = value.get('categories', [])
+    if not isinstance(specs, list) or len(specs) > 20:
+        raise EntryError('Include up to 20 classification categories.')
+    for spec in specs:
+        if not isinstance(spec, dict) or not isinstance(spec.get('values'), list) or not 1 <= len(spec['values']) <= 100:
+            raise EntryError('Each classification category needs a name and 1–100 values.')
+        key = _id(spec.get('id'))
+        if key in categories:
+            raise EntryError('Classification category IDs must be unique.')
+        categories[key] = list(dict.fromkeys(_text(v, 100, True) for v in spec['values']))
+        options[key] = dict(label=_text(spec.get('name'), 100, True), multiple=True)
+    command = value.get('action_verb_category')
+    if command is not None and _id(command) not in categories:
+        raise EntryError('The action-verb category must refer to a configured category.')
+    curriculum = dict(schema=1, id='custom-course', version='1', label=_text(subject, 200, True),
+                      language=language, textbook=_text(book), nodes=nodes)
+    validate_curriculum(curriculum)
+    return dict(name=curriculum['label'], curriculum=curriculum, categories=categories,
+                category_options=options, command_category=command)
+
+
+def course_nodes(curriculum):
+    index = node_index(curriculum)
+    children = {}
+    for node in index.values():
+        children.setdefault(node.get('parent'), []).append(node)
+    def branch(node):
+        return dict(node, children=[branch(child) for child in children.get(node['id'], [])])
+    return [branch(node) for node in children.get(None, [])]

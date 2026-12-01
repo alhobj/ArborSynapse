@@ -1,0 +1,35 @@
+{% extends 'entry_base.html' %}
+{% block body %}
+<h1>{{ doc.name }} · ArborSynapse</h1>
+<p>Match existing test questions to exact Chemistree statements. Save these mappings, then use Generate student dashboards to update the whole class.</p>
+{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<input type="hidden" name="version" value="{{ doc.version }}">
+<section class="card"><h2>1. Load the viewer</h2>
+<p>The bundled viewer is built automatically when ArborSynapse starts. The default folder is ready to use.</p>
+<label>Viewer folder<input name="viewer" value="{{ viewer }}" required style="width:100%" placeholder="ArborSynapse\tree\local-package"></label>
+<button name="action" value="load">Load viewer / saved assignments</button></section>
+{% if registry %}
+<section class="card"><h2>2. Saved classifications</h2>
+<p>All saved tags, question scope and curriculum links travel with the export automatically. No reclassification is needed. Section links stay at their saved level.</p>
+<div class="scroll"><table><thead><tr><th>Assessment</th><th>Question</th><th>Possible marks</th><th>Saved classifications · included automatically</th><th>Individual node ring (optional)</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.assessment.name }}</td><td>{{ row.question.number }}</td><td>{{ row.question.marks }}</td><td>
+{% for category, tags in row.question.tags.items() %}{% if tags %}<div><strong>{{ category_labels.get(category, category) }}:</strong> {{ tags|join(' · ') }}</div>{% endif %}{% endfor %}
+{% for node in row.curriculum %}<div>{{ node.code }}{% if node.code %} · {% endif %}{{ node.label }}</div>{% endfor %}
+{% if row.question.get('scope') %}<div>Scope: {{ row.question.scope }}</div>{% endif %}
+</td><td><select name="node-{{ row.question.id }}" aria-label="{{ row.assessment.name }} question {{ row.question.number }} node"><option value="">Keep saved classifications only</option>{% for node in registry.nodes %}<option value="{{ node.id }}" {% if node.id == row.selected %}selected{% endif %}>{{ node.code }} · {{ node.title }}</option>{% endfor %}</select></td></tr>{% endfor %}
+</tbody></table></div>
+<details><summary>Optional: add evidence to an individual Chemistree node</summary><p>A section classification does not identify one specific statement within it. Choose a node only when the question directly assesses it. Leaving the default keeps all saved classifications in the student report and exported data.</p></details>
+<button name="action" value="save">Save optional node assignments</button></section>
+<section class="card"><details><summary>Advanced: export to a custom folder for one student</summary>
+<label>Student<select name="student_id" id="tree-student"><option value="">Choose a student</option>{% for student in doc.students %}<option value="{{ student.id }}" data-destination="{{ settings.get('destinations', {}).get(student.id, '') }}" {% if student.id == student_id %}selected{% endif %}>{{ student.name }}</option>{% endfor %}</select></label>
+<label>Student folder (full path)<input id="tree-destination" name="destination" value="{{ destination }}" style="width:100%" placeholder="C:\Users\Teacher\OneDrive\Student1001"></label>
+<p>For a first export, choose a new empty folder. Use the same folder when exporting updated marks.</p>
+<p>{{ rows|selectattr('selected')|list|length }}/{{ rows|length }} question parts additionally assigned to individual node rings. All question classifications are included, whether or not an individual node is assigned.</p>
+<button name="action" value="export">Export student HTML with Chemistree</button>
+<p>Share the student folder. Students download the folder and open their named report in a browser.</p></details></section>
+{% endif %}</form>
+<p><a href="{{ url_for('entry.class_page', key=doc.id) }}">Back to class</a></p>
+{% endblock %}
+{% block scripts %}<script>const student=document.querySelector('#tree-student'),destination=document.querySelector('#tree-destination');student?.addEventListener('change',()=>{destination.value=student.selectedOptions[0].dataset.destination||''});</script>{% endblock %}

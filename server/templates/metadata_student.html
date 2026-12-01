@@ -1,0 +1,68 @@
+<!doctype html><html lang="{{ language|default('en') }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ class_name or course_label or "Assessment progress" }} · {{ student_name or student.anonymous_id }}</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;background:#f1f5f4;color:#193e40;margin:0}main{max-width:1100px;margin:auto;padding:1rem}section,header{background:white;border-radius:10px;padding:1rem;margin-bottom:1rem}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #dae4e1;padding:.5rem}.scroll{overflow:auto}small{color:#526c6b}.no-graded-evidence{color:#657477}.no-graded-evidence>summary,.no-graded-evidence>td,.curriculum-leaf.no-graded-evidence{color:#657477;background:#f5f6f6}.curriculum-leaf{padding:.5rem 0}summary{cursor:pointer;padding:.5rem 0}.curriculum-children{padding-left:1rem;border-left:1px solid #dae4e1}select{font:inherit;max-width:100%}[hidden]{display:none!important}p,h1,summary{overflow-wrap:anywhere}.report-dark{color-scheme:dark}.report-dark body{background:#141e1d;color:#e7f1ee}.report-dark :is(section,header){background:#202e2d}.report-dark a{color:#a7dfcb}.report-dark small{color:#bdceca}.report-dark :is(th,td,.curriculum-children){border-color:#455752}.report-dark .no-graded-evidence,.report-dark .no-graded-evidence>summary,.report-dark .no-graded-evidence>td,.report-dark .curriculum-leaf.no-graded-evidence{color:#b9c8c5;background:#263634}#report-theme{float:right;font:inherit;cursor:pointer}.assessment-page td{vertical-align:top}.question-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:.2rem}.question-classification{margin:0}.question-classification dt{font-weight:650}.question-classification dd{margin:0 0 .25rem;overflow-wrap:anywhere}.question-classification dd:last-child{margin-bottom:0}</style></head><body><main>
+{% set nb = language|default('en') == 'nb' %}
+<header><button type="button" id="report-theme" aria-pressed="false">Dark mode</button><h1>{{ class_name or course_label or "Assessment progress" }}</h1><p>{{ student_name or student.anonymous_id }}</p><p>{% if course_label %}{{ course_label }} · {% endif %}Assessment results and progress</p><small>Generated {{ student.generated_at }}. Regenerate this private snapshot to show updates.</small></header>
+<div id="report-overview">
+{% if tree_link %}<p><a href="{{ tree_link[0] }}">{{ 'Åpne' if nb else 'Open' }} {{ tree_link[1] }}</a></p>{% endif %}
+{% if draft_preview|default(false) %}<section><h2>Teacher-only draft preview</h2><p>Previewing saved feedback for {{ draft_assessment }}.</p><a href="{{ editor_url }}">Back to editor</a><form method="post" action="{{ publish_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ draft_record.version }}"><button>Publish this saved draft</button></form></section>{% endif %}
+
+<label>Assessment type <select aria-label="Assessment type" id="report-type"><option value="">All types</option>{% for key, label in assessment_types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+{% if classification_export is defined %}{% include 'exported_classifications.html' %}{% endif %}
+{% from 'curriculum_tree.html' import display %}
+{% for filtered in reports %}{% set view=filtered.student %}{% set report=filtered.report %}
+<div class="report-view" data-type="{{ filtered.kind }}" {% if filtered.kind %}hidden{% endif %}>
+<section><h2>{{ 'Vurderingshistorikk' if nb else 'Assessment history' }}</h2><div class="scroll"><table><thead><tr><th>Assessment / date</th><th>Type</th><th>{{ 'Poeng' if nb else 'Marks' }}</th><th>Status / percentage</th><th>{{ 'Forslag til karakter' if nb else 'Suggested grade' }}</th></tr></thead><tbody>
+{% for a in view.history %}<tr><td><a href="#assessment-{{ a.id }}">{{ a.name }}</a> · {{ a.date }}</td><td>{{ assessment_types[a.assessment_type] }}</td><td>{{ '%g'|format(a.score) if a.score is not none else '—' }} / {{ '%g'|format(a.maximum) }}</td><td>{{ 'Incomplete' if a.status == 'pending' else a.status }}{% if a.percent is not none %} · {{ '%.1f'|format(a.percent) }}%{% endif %}</td><td>{{ a.grade if a.grade is not none else '—' }}</td></tr>{% else %}<tr><td colspan="5">No assessments in this view.</td></tr>{% endfor %}</tbody></table></div></section>
+<section><h2>{{ 'Ferdigheter og handlingsverb' if nb else 'Skills and action verbs' }}</h2><p><small>Only graded marks count, including zero. Categories overlap; percentages are not additive.</small></p>
+{% for category, group in report.groups.items() %}{% if group.rows %}<details{% if not group.has_graded %} class="no-graded-evidence"{% endif %}><summary>{{ group.label|default(category) }}{% if not group.has_graded %} · No graded evidence{% endif %}</summary><p>{{ group.unknown }} questions have no classification in this category.</p><div class="scroll"><table><thead><tr><th>Tag</th><th>Graded marks</th><th>Performance</th><th>Evidence</th></tr></thead><tbody>{% for row in group.rows %}<tr{% if not row.count %} class="no-graded-evidence"{% endif %}><td>{{ row.label }}</td><td>{{ '%g'|format(row.score) }}/{{ '%g'|format(row.maximum) }}</td><td>{{ ('%.1f'|format(row.percent) ~ '%') if row.percent is not none else 'No graded evidence' }}</td><td>{{ row.count }} graded · {{ row.ungraded }} ungraded · {{ row.pattern }}</td></tr>{% endfor %}</tbody></table></div></details>{% else %}<p class="no-graded-evidence">{{ group.label|default(category) }} · No configured values</p>{% endif %}{% else %}<p>No classification categories configured.</p>{% endfor %}</section>
+<section><h2>{{ 'Resultater etter læreplanmål' if nb else 'Curriculum performance' }}</h2>{{ display(report.curriculum_tree) }}{% if not report.curriculum_tree %}<p>No curriculum configured.</p>{% endif %}<div class="curriculum-part curriculum-leaf{% if not report.unclassified.count %} no-graded-evidence{% endif %}">Unclassified{% if report.unclassified.count or report.unclassified.ungraded %} · {{ report.unclassified.count }} graded · {{ report.unclassified.ungraded }} ungraded{% if report.unclassified.percent is not none %} · {{ '%g'|format(report.unclassified.score) }}/{{ '%g'|format(report.unclassified.maximum) }} · {{ '%.1f'|format(report.unclassified.percent) }}%{% else %} · No graded evidence{% endif %}{% else %} · No question evidence{% endif %}</div></section>
+<section><h2>{{ 'Tilbakemelding og forslag til øving' if nb else 'Teacher feedback and suggested revision' }}</h2>{% for feedback in view.feedback %}<article><h3>{{ feedback.assessment }}</h3><p style="white-space:pre-wrap">{{ feedback.comment }}</p><ul>{% for task in feedback.tasks %}<li>{{ task }}</li>{% endfor %}</ul></article>{% else %}<p>No published feedback yet.</p>{% endfor %}
+{% include 'next_plan_snapshot.html' %}
+{% for task in view.revision %}<p><strong>{{ task.assessment }} · Question {{ task.number }}</strong> · {{ '%g'|format(task.score) }}/{{ '%g'|format(task.marks) }}. Revisit your method and discuss it with your teacher.</p>{% endfor %}</section></div>{% endfor %}
+</div>
+{% for assessment in student.history %}
+<section id="assessment-{{ assessment.id }}" class="assessment-page" hidden>
+  <a href="#report-overview">← Assessment history</a>
+  <h2 tabindex="-1">{{ assessment.name }}</h2>
+  <p>{{ assessment.date }}{% if assessment.grade is not none %} · Suggested grade {{ assessment.grade }}{% endif %}</p>
+  <div class="scroll"><table><thead><tr><th>{{ 'Oppgave' if nb else 'Question' }}</th><th>{{ 'Poeng' if nb else 'Marks' }}</th><th>Status</th><th>{{ 'Klassifisering' if nb else 'Classification' }}</th></tr></thead><tbody>
+  {% for question in reports[0].report.questions | selectattr('assessment_id', 'equalto', assessment.id) %}
+    <tr><td><strong>{{ question.number }}</strong>{% if question.text %}<div class="question-text">{{ question.text }}</div>{% endif %}</td><td>{{ '%g'|format(question.score) if question.score is not none else '—' }} / {{ '%g'|format(question.maximum) }}</td><td>{{ question.status|capitalize }}</td>
+      <td>{% if question.curriculum or question.classifications or question.action_verb or question.scope %}
+        <dl class="question-classification">
+          {% if question.curriculum %}<dt>{{ 'Læreplan' if nb else 'Curriculum' }}</dt><dd>{{ question.curriculum|join(' · ') }}</dd>{% endif %}
+          {% for label, values in question.classifications %}<dt>{{ label }}</dt><dd>{{ values|join(' · ') }}</dd>{% endfor %}
+          {% if question.action_verb %}<dt>{{ 'Handlingsverb' if nb else 'Action verbs' }}</dt><dd>{{ question.action_verb }}</dd>{% endif %}
+          {% if question.scope %}<dt>{{ 'Nivå' if nb else 'Level' }}</dt><dd>{{ question.scope }}</dd>{% endif %}
+        </dl>
+      {% else %}—{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4">No question marks recorded.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endfor %}
+<script>
+const overview = document.getElementById('report-overview');
+const assessmentPages = Array.from(document.querySelectorAll('.assessment-page'));
+function showAssessment() {
+  const page = assessmentPages.find(item => '#' + item.id === location.hash);
+  overview.hidden = Boolean(page);
+  for (const item of assessmentPages) item.hidden = item !== page;
+  if (page) page.querySelector('h2').focus();
+}
+window.addEventListener('hashchange', showAssessment);
+showAssessment();
+const theme = document.getElementById('report-theme');
+const themeKey = 'arborsynapse-report-dark';
+function setReportTheme(dark) {
+  document.documentElement.classList.toggle('report-dark', dark);
+  theme.setAttribute('aria-pressed', String(dark));
+  theme.textContent = dark ? 'Light mode' : 'Dark mode';
+}
+try { setReportTheme(localStorage.getItem(themeKey) === 'yes'); } catch {}
+theme.addEventListener('click', () => {
+  const dark = theme.getAttribute('aria-pressed') !== 'true';
+  setReportTheme(dark);
+  try { localStorage.setItem(themeKey, dark ? 'yes' : 'no'); } catch {}
+});
+document.querySelector('#report-type').addEventListener('change',event=>{for(const view of document.querySelectorAll('.report-view'))view.hidden=view.dataset.type!==event.target.value;});</script>
+</main></body></html>

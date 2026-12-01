@@ -1,0 +1,62 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from server.studentdash.config import Config
+from server.studentdash.entry import ClassStore, save_assessment, save_scores
+from server.studentdash.teacher import create_app
+
+
+class CourseSetupTest(unittest.TestCase):
+    def test_setup_review_and_private_exports(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            app = create_app(Config(folder / 'unused.xlsx', folder / 'exports'))
+            app.testing = True
+            client = app.test_client()
+            self.assertIn('Sett opp et fag', client.get('/setup?language=nb').text)
+            with client.session_transaction() as session:
+                csrf = session['csrf_token']
+            fields = dict(csrf_token=csrf, language='nb', subject='Historie',
+                          book='Lærebok i historie', name='Historie demo', roster='Elev A\nElev B')
+            prompt = client.post('/setup', data=dict(fields, action='prompt')).text
+            self.assertIn('Norwegian Bokmål', prompt)
+            self.assertNotIn('Elev A', prompt)
+            raw = dict(schema='genarbor-course-v1',
+                       nodes=[dict(id='sources', title='Kilder'),
+                              dict(id='critical', parent='sources', title='Kildekritikk', code='K1.1')],
+                       categories=[dict(id='verb', name='Handlingsverb', values=['Drøft']),
+                                   dict(id='skills', name='Ferdigheter', values=['Vurdere kilder'])],
+                       action_verb_category='verb')
+            invalid = dict(raw, nodes=[dict(id='cycle', title='Cycle', parent='cycle')])
+            self.assertEqual(client.post('/setup', data=dict(fields, action='review', raw=json.dumps(invalid))).status_code, 400)
+            preview = client.post('/setup', data=dict(fields, action='review', raw=json.dumps(raw)))
+            self.assertIn('Ferdigheter', preview.text)
+            created = client.post('/setup', data=dict(fields, action='create', raw=json.dumps(raw)))
+            self.assertEqual(created.status_code, 303)
+            key = created.location.rsplit('/', 1)[-1]
+            self.assertIn('Kildekritikk', client.get(created.location + '/course-tree').text)
+            store = ClassStore(folder / 'entered_classes')
+            doc = store.read(key)
+            sids = [student['id'] for student in doc['students']]
+            aid = save_assessment(store, key, None, dict(
+                name='Kildeprøve', date='2026-12-01', participants=sids,
+                questions=[dict(number='1', marks=3, text='Drøft kilden',
+                                tags={'verb': ['Drøft'], 'skills': ['Vurdere kilder']},
+                                curriculum_nodes=['critical'])]), doc['version'])
+            save_scores(store, key, aid, [['2'], ['0']], store.read(key)['version'])
+            saved = client.post(created.location + '/course-tree', data={
+                'csrf_token': csrf, 'version': store.read(key)['version'], 'covered': 'critical'})
+            self.assertEqual(saved.status_code, 303)
+            generated = client.post('/generate?class_key=' + key, data={'csrf_token': csrf})
+            self.assertEqual(generated.status_code, 303)
+            trees = sorted((folder / 'exports').rglob('course-tree.html'))
+            self.assertEqual(len(trees), 2)
+            self.assertIn('Gjennomgått i timen', trees[0].read_text(encoding='utf-8'))
+            self.assertIn('2/3', trees[0].read_text(encoding='utf-8'))
+            self.assertIn('0/3', trees[1].read_text(encoding='utf-8'))
+            self.assertNotIn('2/3', trees[1].read_text(encoding='utf-8'))
+            report = next(trees[0].parent.glob('Elev A*.html')).read_text(encoding='utf-8')
+            self.assertIn('Ferdigheter', report)
+            self.assertIn('Vurderingshistorikk', report)

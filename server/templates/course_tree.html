@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="{{ curriculum.language }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ curriculum.label }}</title>
+<style>:root{font:16px/1.55 system-ui,sans-serif;color:#203c34;background:#edf4ef}body{margin:0}main{max-width:900px;margin:auto;padding:1.25rem}details{background:#fff;border:1px solid #bfd3c7;border-radius:.6rem;margin:.5rem 0;padding:.55rem .8rem}summary{cursor:pointer;font-weight:650}.children{padding-left:1rem;border-left:2px solid #c6dbce}small{color:#496157}.marks{color:#275c49;margin-left:.5rem}a{color:#1a614d}.covered{background:#e1f0e8}.coverage{font-weight:400;font-size:.83rem;margin-left:.55rem}[hidden]{display:none!important}.question{margin:.25rem 0}input:not([type=checkbox]){font:inherit;width:min(100%,26rem);padding:.4rem;box-sizing:border-box}</style></head>
+<body><main>
+{% set nb = curriculum.language == 'nb' %}
+<a href="{{ back }}">← {{ 'Tilbake' if nb else 'Back' }}</a>
+<h1>{{ curriculum.label }}</h1>
+{% if curriculum.textbook %}<p>{{ curriculum.textbook }}</p>{% endif %}
+{% macro branches(nodes) %}
+{% for node in nodes %}
+{% set marks = evidence.get(node.id) %}
+<details id="topic-{{ node.id }}" data-covered="{{ 'yes' if node.id in covered else 'no' }}"{% if node.id in covered %} class="covered"{% endif %}>
+<summary>{{ node.code }} {{ node.label }}{% if marks and marks.maximum %}<span class="marks">{{ '%g'|format(marks.score) }}/{{ '%g'|format(marks.maximum) }}</span>{% endif %}{% if node.id in covered %}<span class="coverage">{{ 'Gjennomgått i timen' if nb else 'Covered in class' }}</span>{% endif %}</summary>
+{% if editor %}<label><input type="checkbox" name="covered" value="{{ node.id }}"{% if node.id in covered %} checked{% endif %}> {{ 'Gjennomgått i timen' if nb else 'Covered in class' }}</label>{% endif %}
+{% if node.reference %}<p><small>{{ node.reference }}</small></p>{% endif %}
+{% if node.book_reference %}<p><small>{{ node.book_reference }}</small></p>{% endif %}
+{% if node.prerequisites %}<p>{{ 'Forkunnskaper' if nb else 'Prerequisites' }}{% for prerequisite in node.prerequisites %} · <a href="#topic-{{ prerequisite }}">{{ node_labels.get(prerequisite, prerequisite) }}</a>{% endfor %}</p>{% endif %}
+{% for question in questions.get(node.id, []) %}<p class="question">{{ question.assessment }} · {{ question.number }} · {{ '%g'|format(question.score) }}/{{ '%g'|format(question.maximum) }}</p>{% endfor %}
+{% if node.children %}<div class="children">{{ branches(node.children) }}</div>{% endif %}
+</details>{% endfor %}
+{% endmacro %}
+{% if editor %}
+{% if saved %}<p role="status">{{ 'Lagret.' if nb else 'Saved.' }}</p>{% endif %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ version }}">
+<button>{{ 'Lagre gjennomgåtte emner' if nb else 'Save covered topics' }}</button>
+{{ branches(nodes) }}
+</form>
+{% else %}
+<label><input type="checkbox" id="covered-only"> {{ 'Vis bare gjennomgåtte emner' if nb else 'Show only covered topics' }}</label>
+{{ branches(nodes) }}
+{% endif %}
+</main><script>
+function revealTopic() {
+ const node = document.getElementById(location.hash.slice(1));
+ if (!node) return;
+ for (let item = node; item; item = item.parentElement) {
+  if (item.tagName === 'DETAILS') item.open = true;
+ }
+ node.scrollIntoView({block:'nearest'});
+}
+const toggle = document.getElementById('covered-only');
+function applyCoverage() {
+ for (const topic of document.querySelectorAll('[data-covered]')) {
+  topic.hidden = toggle.checked && topic.dataset.covered !== 'yes' && !topic.querySelector('[data-covered="yes"]');
+ }
+}
+toggle?.addEventListener('change',applyCoverage);
+addEventListener('hashchange',revealTopic);
+revealTopic();
+</script></body></html>

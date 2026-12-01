@@ -1,0 +1,105 @@
+{% extends 'entry_base.html' %}
+{% block body %}<h1>{{ doc.name }}</h1>
+{% if doc.profile.curriculum and doc.profile.curriculum.id == "custom-course" %}<p><a href="{{ url_for('entry.course_tree', key=doc.id) }}">{{ "Åpne fagkart" if doc.profile.curriculum.language == "nb" else "Open course tree" }}</a></p>{% endif %}
+{% set curriculum_id = (doc.profile.curriculum or {}).get('id') %}
+{% if curriculum_id in ('chemistry-2025', 'math-ai-sl-2021', 'custom-course') %}
+<form method="post" action="{{ url_for('generate', class_key=doc.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+  <button>Generate student dashboards</button>
+  <p>Each student folder includes tests, grades and {{ 'course tree' if curriculum_id == 'custom-course' else ('Mathtree' if math_topics else 'Chemistree') }}.</p>
+</form>
+{% endif %}
+{% if curriculum_id == 'chemistry-2025' %}
+<p><a class="button-link" href="{{ url_for('tree_export.page', key=doc.id) }}">Review Chemistree question mappings</a></p>
+{% endif %}
+{% if math_topics %}
+<details class="card" id="mathtree-coverage"{% if coverage_message or error %} open{% endif %}>
+  <summary>Mathtree classroom coverage</summary>
+  {% if coverage_message %}<p class="notice" role="status">{{ coverage_message }}</p>{% endif %}
+  {% set covered = doc.get('learning', {}).get('covered_math_topics', []) %}
+  <form method="post" action="{{ url_for('entry.class_page', key=doc.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <input type="hidden" name="version" value="{{ doc.version }}">
+    <input type="hidden" name="action" value="math_coverage">
+    {% for chapter, topics in math_topics | groupby('chapter') %}
+      <fieldset>
+        <legend>Chapter {{ chapter }}</legend>
+        {% for topic in topics %}
+          <label><input type="checkbox" name="covered" value="{{ topic.id }}"{% if topic.id in covered %} checked{% endif %}> {{ topic.code }} · {{ topic.full_title }}</label>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <button>Save covered topics</button>
+  </form>
+</details>
+{% endif %}
+{% if chemistry_topics %}
+<details class="card" id="chemistry-coverage"{% if coverage_message or error %} open{% endif %}>
+  <summary>Chemistree classroom coverage</summary>
+  {% if coverage_message %}<p class="notice" role="status">{{ coverage_message }}</p>{% endif %}
+  {% set covered = doc.get('learning', {}).get('covered_chemistry_topics', []) %}
+  <form method="post" action="{{ url_for('entry.class_page', key=doc.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <input type="hidden" name="version" value="{{ doc.version }}">
+    <input type="hidden" name="action" value="chemistry_coverage">
+    {% for chapter, topics in chemistry_topics | groupby('chapter') | sort(attribute='1.0.order') %}
+      <details data-coverage-group>
+        <summary>{{ chapter }}</summary>
+        <label><input type="checkbox" data-coverage-parent> Select all of {{ chapter }}</label>
+        {% for section, statements in topics | groupby('section') %}
+          <fieldset data-coverage-group>
+            <legend>{{ section }}</legend>
+            <label><input type="checkbox" data-coverage-parent> Select all of {{ section }}</label>
+            {% for topic in statements %}
+              <label><input type="checkbox" name="covered" value="{{ topic.id }}"{% if topic.id in covered %} checked{% endif %}> {{ topic.code }} · {{ topic.title }}</label>
+            {% endfor %}
+          </fieldset>
+        {% endfor %}
+      </details>
+    {% endfor %}
+    <button>Save covered topics</button>
+  </form>
+</details>
+<script>
+{
+  const form = document.querySelector('#chemistry-coverage form');
+  const groups = Array.from(form.querySelectorAll('[data-coverage-group]'), group => ({
+    group,
+    parent: group.querySelector('[data-coverage-parent]'),
+    leaves: Array.from(group.querySelectorAll('input[name="covered"]'))
+  }));
+  function syncCoverage() {
+    for (const {parent, leaves} of groups) {
+      parent.checked = leaves.every(leaf => leaf.checked);
+      parent.indeterminate = !parent.checked && leaves.some(leaf => leaf.checked);
+    }
+  }
+  form.addEventListener('change', event => {
+    const group = groups.find(item => item.parent === event.target);
+    if (group) {
+      for (const leaf of group.leaves) leaf.checked = group.parent.checked;
+    }
+    syncCoverage();
+  });
+  syncCoverage();
+}
+</script>
+{% endif %}
+<form method="post" action="{{ url_for('portability.class_student_package', key=doc.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+  <label for="class-package-student">Student report for {{ doc.name }}</label>
+  <select id="class-package-student" name="student" required>
+    <option value="">Choose a student</option>
+    {% for student in doc.students %}<option value="{{ student.id }}">{{ student.name }}</option>{% endfor %}
+  </select>
+  <button>Download private report ZIP</button>
+</form>
+{% if teacher_section == 'classes' or error %}{% include 'student_roster.html' %}{% endif %}
+{% if draft_message %}<p class="notice" role="status">{{ draft_message }}</p>{% endif %}
+<section class="card"><h2>New assessment</h2><div class="actions"><a class="button-link" href="{{ url_for('assessment_import.upload', key=doc.id) }}">Import assessment</a><a href="{{ url_for('entry.edit', key=doc.id) }}">Create manually</a></div><p>Copy a prompt into ChatGPT with your test, paste its metadata response here, and import from an editable preview. Then enter or paste scores separately.</p></section>
+{% if doc.get('metadata_previews') %}<section class="card" id="drafts"><h2>Assessment metadata previews</h2>{% for p in doc.metadata_previews if p.status == 'preview' %}<p><a href="{{ url_for('assessment_import.metadata_review', key=doc.id, did=p.id) }}">Continue {{ p.payload.get('name', 'assessment') }}</a> · <a href="{{ url_for('assessment_import.delete_draft', key=doc.id, kind='metadata', did=p.id) }}">Delete draft</a></p>{% else %}<p>No unfinished metadata imports.</p>{% endfor %}</section>{% endif %}
+{% if doc.get('import_drafts') %}<section class="card"><h2>Import drafts</h2>{% for d in doc.import_drafts if d.status == 'draft' %}<p><a href="{{ url_for('assessment_import.review', key=doc.id, did=d.id) }}">Review {{ d.title }}</a> · {{ d.source.filename }} · <a href="{{ url_for('assessment_import.delete_draft', key=doc.id, kind='document', did=d.id) }}">Delete draft</a></p>{% else %}<p>No unfinished imports.</p>{% endfor %}</section>{% endif %}
+<section class="card" id="assessments"><h2>Assessments</h2>
+<form method="get"><input type="hidden" name="section" value="{{ teacher_section }}"><label>Assessment type<select aria-label="Assessment type" name="assessment_type"><option value="">All types</option><option value="assessment" {{ 'selected' if request.args.get('assessment_type') == 'assessment' else '' }}>Assessment</option><option value="exit_ticket" {{ 'selected' if request.args.get('assessment_type') == 'exit_ticket' else '' }}>Exit ticket</option></select></label><button>Filter assessments</button></form>
+{% for a in visible_assessments %}<article><h3>{{ a.name }}</h3><p>{{ 'Exit ticket' if a.get('assessment_type') == 'exit_ticket' else 'Assessment' }} · {{ a.date }} · {{ a.questions|length }} questions</p><div class="actions"><a href="{{ url_for('entry.scores', key=doc.id, aid=a.id) }}">Enter / edit scores</a><a href="{{ url_for('entry.edit', key=doc.id, aid=a.id) }}">Edit questions & classifications</a><a href="{{ url_for('index', assessment=a.id, class_key=doc.id) }}">View overview</a></div></article>{% else %}<p>No assessments yet.</p>{% endfor %}</section>
+{% endblock %}
