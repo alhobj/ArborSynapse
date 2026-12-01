@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from server.studentdash.metadata_assessment import SCHEMA
 from server.studentdash.config import Config
 from server.studentdash.entry import ClassStore, save_assessment, save_scores
 from server.studentdash.teacher import create_app
@@ -19,7 +20,7 @@ class CourseSetupTest(unittest.TestCase):
             with client.session_transaction() as session:
                 csrf = session['csrf_token']
             fields = dict(csrf_token=csrf, language='nb', subject='Historie',
-                          book='Lærebok i historie', name='Historie demo', roster='Elev A\nElev B')
+                          grade_scale='6', book='Lærebok i historie', name='Historie demo', roster='Elev A\nElev B')
             prompt = client.post('/setup', data=dict(fields, action='prompt')).text
             self.assertIn('Lag et fagkart for Historie på norsk bokmål', prompt)
             self.assertNotIn('Elev A', prompt)
@@ -40,16 +41,20 @@ class CourseSetupTest(unittest.TestCase):
             self.assertIn('Importer vurdering', client.get(created.location).text)
             store = ClassStore(folder / 'entered_classes')
             doc = store.read(key)
+            self.assertEqual(doc['profile']['grade_scale'], 6)
             sids = [student['id'] for student in doc['students']]
             aid = save_assessment(store, key, None, dict(
                 name='Kildeprøve', date='2026-12-01', participants=sids,
                 questions=[dict(number='1', marks=3, text='Drøft kilden',
                                 tags={'verb': ['Drøft'], 'skills': ['Vurdere kilder']},
-                                curriculum_nodes=['critical'])]), doc['version'])
-            save_scores(store, key, aid, [['2'], ['0']], store.read(key)['version'])
+                                curriculum_nodes=['critical']),
+                           dict(number='2', mode='level', curriculum_nodes=['critical']),
+                           dict(number='3', mode='text')]), doc['version'])
+            save_scores(store, key, aid, [['2', 'Høy', 'God kildekritikk'], ['0', 'Lav', 'Øv på begrunnelser']], store.read(key)['version'])
             scores = client.get(f'{created.location}/assessments/{aid}/scores')
             self.assertEqual(scores.status_code, 200)
-            self.assertIn('Lagre poeng', scores.text)
+            self.assertIn('Lagre resultater', scores.text)
+            self.assertIn('value="Høy"', scores.text)
             saved = client.post(created.location + '/course-tree', data={
                 'csrf_token': csrf, 'version': store.read(key)['version'], 'covered': 'critical'})
             self.assertEqual(saved.status_code, 303)
@@ -80,8 +85,24 @@ class CourseSetupTest(unittest.TestCase):
             self.assertIn('0/3', trees[1].read_text(encoding='utf-8'))
             self.assertNotIn('2/3', trees[1].read_text(encoding='utf-8'))
             report = next(trees[0].parent.glob('Elev A*.html')).read_text(encoding='utf-8')
+            self.assertIn('God kildekritikk', report)
+            self.assertIn('Høy', report)
+            other = next(trees[1].parent.glob('Elev B*.html')).read_text(encoding='utf-8')
+            self.assertNotIn('God kildekritikk', other)
             self.assertIn('Ferdigheter', report)
             self.assertIn('Vurderingshistorikk', report)
             self.assertIn('Vis grafisk fagkart', trees[0].read_text(encoding='utf-8'))
             self.assertIn('Kildekritikk og tolkning', report)
             self.assertIn('Forslag til karakter 5', report)
+            path = created.location + '/import'
+            self.assertIn('Lag vurderingsmetadata', client.get(path).text)
+            metadata = dict(schema=SCHEMA, class_id=key, name='Muntlig vurdering',
+                            date='2026-12-02', questions=[dict(number='1', marks=None, mode='level')])
+            draft = client.post(path, data=dict(csrf_token=csrf, method='metadata',
+                version=store.read(key)['version'], chatgpt_response=json.dumps(metadata)))
+            self.assertEqual(draft.status_code, 303)
+            self.assertIn('Vurderingsform', client.get(draft.location).text)
+            imported = client.post(draft.location, data=dict(csrf_token=csrf,
+                version=store.read(key)['version'], payload=json.dumps(metadata)))
+            self.assertEqual(imported.status_code, 303)
+            self.assertIn('Lav / middels / høy', client.get(imported.location).text)

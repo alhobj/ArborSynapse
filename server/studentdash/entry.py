@@ -178,11 +178,16 @@ def prepare_assessment(doc, aid, payload):
         if number.casefold() in numbers:
             raise EntryError(f'Question {number}: use a unique label.')
         numbers.add(number.casefold())
+        mode = q.get('mode', old_questions.get(qid, {}).get('mode', 'points'))
+        if mode not in ('points', 'level', 'text'):
+            raise EntryError('Choose points, level or text for each question.')
         try:
             maximum = float(q.get('marks', ''))
         except (TypeError, ValueError):
             maximum = 0
-        if isinstance(q.get('marks'), bool) or not math.isfinite(maximum) or maximum <= 0:
+        if mode != 'points':
+            maximum = 0
+        elif isinstance(q.get('marks'), bool) or not math.isfinite(maximum) or maximum <= 0:
             raise EntryError(f'Question {number}: maximum marks must be a positive number.')
         tags = q.get('tags', {})
         if not isinstance(tags, dict):
@@ -203,7 +208,7 @@ def prepare_assessment(doc, aid, payload):
         allowed = node_index(doc['profile'].get('curriculum', {}))
         if not isinstance(links, list) or any(not isinstance(k, str) or k not in allowed for k in links):
             raise EntryError(f'Question {number}: choose curriculum links from this class curriculum.')
-        cleaned.append(dict(id=qid, number=number, marks=maximum,
+        cleaned.append(dict(id=qid, number=number, marks=maximum, mode=mode,
                             text=text(q.get('text', ''), f'Question {number} text', 10000),
                             curriculum=text(q.get('curriculum', ''), f'Question {number} curriculum mapping', 300),
                             tags={c: list(dict.fromkeys(v)) for c, v in tags.items() if v}))
@@ -231,6 +236,8 @@ def prepare_assessment(doc, aid, payload):
     for q in cleaned:
         for row in scores.values():
             v = row.get(q['id'], {})
+            if v.get('status', 'pending') != 'pending' and q['mode'] != old_questions[q['id']].get('mode', 'points'):
+                raise EntryError('Clear recorded entries before changing a question’s scoring mode.')
             if v.get('score') is not None and v['score'] > q['marks']:
                 raise EntryError(f"Question {q['number']}: the new maximum is below a saved score. Correct that score first.")
     if old:
@@ -281,6 +288,20 @@ def score_rows(doc, item):
     return [student for student in doc['students'] if student['id'] in participants]
 
 
+def parse_question_entry(raw, question):
+    mode = question.get('mode', 'points')
+    if mode == 'points':
+        return parse_score(raw, question['marks'])
+    feedback = text(raw, 'Feedback', 1000)
+    if mode == 'level' and feedback:
+        levels = {'low': 'low', 'lav': 'low', 'medium': 'medium', 'middels': 'medium',
+                  'high': 'high', 'høy': 'high'}
+        feedback = levels.get(feedback.casefold())
+        if feedback is None:
+            raise ValueError('Enter Low, Medium or High, or leave it blank.')
+    return dict(status='recorded' if feedback else 'pending', score=None, feedback=feedback)
+
+
 def save_scores(store, key, aid, rows, version, confidence=None, student_order=None, suggested_grades=None):
     doc = store.read(key)
     item = assessment(doc, aid)
@@ -292,7 +313,7 @@ def save_scores(store, key, aid, rows, version, confidence=None, student_order=N
         scores[student['id']] = {}
         for c, (q, value) in enumerate(zip(item['questions'], values)):
             try:
-                scores[student['id']][q['id']] = parse_score(value, q['marks'])
+                scores[student['id']][q['id']] = parse_question_entry(value, q)
             except ValueError as exc:
                 errors[f'{r}:{c}'] = f"{student['name']}, question {q['number']}: {exc}"
     if confidence is not None:
@@ -343,7 +364,9 @@ def save_scores(store, key, aid, rows, version, confidence=None, student_order=N
 
 def summary(item, sid):
     values = [(q, item['scores'].get(sid, {}).get(q['id'], dict(status='pending', score=None)))
-              for q in item['questions']]
+              for q in item['questions'] if q.get('mode', 'points') == 'points']
+    if not values:
+        return None, 0, 'pending'
     states = {v['status'] for _, v in values}
     maximum = sum(q['marks'] for q, v in values if v['status'] != 'exempt')
     earned = sum(v['score'] for _, v in values if v['status'] == 'graded')
@@ -400,5 +423,10 @@ def as_workbook(path):
             data.results.append(Result(aid, sid, score, maximum, status))
             for q in a['questions']:
                 value = a['scores'].get(sid, {}).get(q['id'], dict(status='pending', score=None))
-                data.question_results.append(QuestionResult(aid, q['id'], sid, value['score'], value['status']))
+                mode = q.get('mode', 'points')
+                result = QuestionResult(aid, q['id'], sid, value['score'], value['status'] if mode == 'points' else 'pending')
+                if mode == 'points':
+                    data.question_results.append(result)
+                else:
+                    data.qualitative_results.setdefault(sid, []).append((result, mode, value.get('feedback', '')))
     return data

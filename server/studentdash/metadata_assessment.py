@@ -61,6 +61,34 @@ def prompt(doc, assessment_type='assessment'):
             'describes the same action. Leave the array empty only when no configured term fits. '
         )
     language = (profile.get('curriculum') or {}).get('language')
+    if language == 'nb':
+        return (
+            'Lag vurderingsmetadata fra den vedlagte vurderingen. Svar med ett JSON-objekt. '
+            'Bruk norsk bokmål for vurderingsnavn og korte oppgavenavn. Behold feltnavn, koder '
+            'og tillatte verdier slik de er oppgitt. Behold de opprinnelige oppgavenumrene. '
+            'Ta med hver deloppgave som vurderes separat. Utelat delsummene. '
+            'For poengoppgaver oppgir du trykte makspoeng. Bruk null hvis makspoengene er ukjente. '
+            'Vurderingsformen kan velges i forhåndsvisningen. '
+            'Velg ett læreplanmål per oppgave ut fra det oppgaven først og fremst vurderer. '
+            'Bruk bare ID-er fra listen. Bruk tom liste hvis kilden gir for lite grunnlag. '
+            'Velg handlingsverb uavhengig av læreplanmålet. Bruk de oppgitte kategoriene og verdiene. '
+            'La usikre kategorier stå som tomme lister. La ukjent scope være en tom streng. '
+            'Bruk gjerne et kort oppgavenavn. Utelat full oppgavetekst, fasit og elevopplysninger. '
+            'Utelat egenvurdering fra oppgavelisten. Bruk confidence med enabled=true, min=1 '
+            'og max=5 hvis vurderingen har egenvurdering. Ta aldri med elevens egenvurdering. '
+            'Behold class_id og valgt assessment_type. Bruk null som assessment_id ved ny import. '
+            'Bruk en eksisterende ID ved eksplisitt oppdatering.\n\n'
+            'JSON-eksempel (ta med alle oppgavene):\n' + json.dumps(example, ensure_ascii=False, indent=2)
+            + '\n\nTillatte kategorier og verdier:\n' + json.dumps(profile['categories'], ensure_ascii=False)
+            + '\nKategoriregler:\n' + json.dumps(profile.get('category_options', {}), ensure_ascii=False)
+            + '\nHandlingsverbkategori: ' + str(command_category or 'Ingen')
+            + '\nTillatte oppgavenivåer (scope): ' + json.dumps(levels['options'], ensure_ascii=False)
+            + '\nLæreplanmål:\n' + json.dumps([dict(id=k, label=n['label'], code=n.get('code'))
+                                                  for k, n in nodes.items()], ensure_ascii=False, indent=2)
+            + '\nEksisterende vurderinger:\n' + json.dumps(
+                [dict(assessment_id=a['id'], name=a['name'], date=a['date']) for a in doc['assessments']],
+                ensure_ascii=False, indent=2)
+        )
     output_language = {'en': 'English', 'nb': 'Norwegian Bokmål'}.get(language)
     language_guidance = (
         f'Write assessment and question labels in {output_language}. Keep JSON fields, codes and allowed vocabulary verbatim. '
@@ -138,8 +166,8 @@ def parse(raw, key):
     if not isinstance(questions, list) or not 1 <= len(questions) <= 200:
         raise EntryError('Include 1–200 individually scored questions.')
     for i, q in enumerate(questions, 1):
-        if not isinstance(q, dict) or set(q) - {'number', 'marks', 'tags', 'curriculum_nodes', 'scope', 'name'}:
-            raise EntryError(f'Question {i}: include only number, marks, tags, curriculum_nodes, scope and optional name.')
+        if not isinstance(q, dict) or set(q) - {'number', 'marks', 'tags', 'curriculum_nodes', 'scope', 'name', 'mode'}:
+            raise EntryError(f'Question {i}: include only number, marks, tags, curriculum_nodes, scope, optional name and optional mode.')
         if not isinstance(q.get('number'), str) or not isinstance(q.get('name', ''), str) or not isinstance(q.get('scope', ''), str):
             raise EntryError(f'Question {i}: label, optional name and scope must be text.')
         if not isinstance(q.get('marks'), (int, float, str, type(None))) or isinstance(q.get('marks'), bool):
@@ -189,7 +217,7 @@ def proposal(doc, payload):
                 tags[category] = list(dict.fromkeys(values))
         links = raw.get('curriculum_nodes') or previous.get('curriculum_nodes', [])
         name = text(raw.get('name', ''), 'Short question name', 200)
-        questions.append(dict(id=previous.get('id'), number=raw['number'], marks=raw.get('marks'),
+        questions.append(dict(id=previous.get('id'), number=raw['number'], marks=raw.get('marks'), mode=raw.get('mode', previous.get('mode', 'points')),
             text=previous.get('text', name), tags=tags, curriculum_nodes=links,
             curriculum='; '.join(allowed_nodes[n].get('code') or allowed_nodes[n]['label'] for n in links if n in allowed_nodes), scope=scope))
     item = prepare_assessment(working, old['id'] if old else None, dict(name=payload.get('name'), date=payload.get('date'),
@@ -209,8 +237,8 @@ def proposal(doc, payload):
             changes.append('The question list changes. Matching labels keep their IDs and scores; questions with recorded evidence cannot be removed.')
         for q in item['questions']:
             prev = next((p for p in old['questions'] if p['id'] == q['id']), None)
-            if prev and any(prev.get(f, '' if f == 'scope' else None) != q.get(f) for f in ('marks', 'tags', 'curriculum_nodes', 'scope')):
-                changes.append(f'Question {q["number"]}: replace maximum marks, classifications, curriculum or question level; existing scores are retained.')
+            if prev and any(prev.get(f, {'scope': '', 'mode': 'points'}.get(f)) != q.get(f) for f in ('marks', 'tags', 'curriculum_nodes', 'scope', 'mode')):
+                changes.append(f'Question {q["number"]}: replace scoring mode, maximum marks, classifications, curriculum or question level; existing scores are retained.')
         if (old['name'], old['date']) != (item['name'], item['date']):
             changes.append('Update the existing assessment name/date while retaining its stable ID.')
     return item, changes

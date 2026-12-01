@@ -100,3 +100,4 @@ class WorkbookData:
     assessment_suggested_grades: dict = field(default_factory=dict)
     learning_settings: dict = field(default_factory=dict)
     assessment_confidence: dict = field(default_factory=dict)
+    qualitative_results: dict = field(default_factory=dict)

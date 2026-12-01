@@ -6,6 +6,6 @@
 .entry-table input[type=checkbox]{width:auto}
 </style></head><body><main>
 {% include 'teacher_navigation.html' %}
-{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+{% if error %}<div class="notice error" role="alert">{{ local_error(error) if local_error is defined else error }}</div>{% endif %}
 {% block body %}{% endblock %}
 </main>{% block scripts %}{% endblock %}</body></html>

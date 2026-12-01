@@ -1,13 +1,18 @@
 /* Pure paste/validation functions are also exercised by the JavaScript tests. */
 const ScoreGrid = (() => {
-  function parse(value, maximum) {
+  function parse(value, maximum, mode = 'points', nb = false) {
     const raw = String(value).trim().toLowerCase();
+    if (mode === 'level') {
+      return !raw || ['low', 'medium', 'high', 'lav', 'middels', 'høy'].includes(raw)
+        ? {} : {error: nb ? 'Skriv lav, middels eller høy.' : 'Enter Low, Medium or High.'};
+    }
+    if (mode === 'text') return raw.length <= 1000 ? {} : {error: nb ? 'Maks 1000 tegn.' : 'Enter at most 1000 characters.'};
     const aliases = {'': 'pending', a: 'absent', e: 'exempt', m: 'missing', p: 'pending'};
     const status = aliases[raw] || raw;
     if (['absent', 'exempt', 'missing', 'pending'].includes(status)) return {status, score: null};
     const normalized = raw.replace(',', '.');
     const score = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized) ? Number(normalized) : NaN;
-    if (!Number.isFinite(score) || score < 0 || score > maximum) return {error: `Enter 0–${maximum}, or A, E, M, P.`};
+    if (!Number.isFinite(score) || score < 0 || score > maximum) return {error: nb ? `Skriv 0–${maximum}, eller A, E, M, P.` : `Enter 0–${maximum}, or A, E, M, P.`};
     return {status: 'graded', score};
   }
   function paste(text, rows, columns, startRow, startCol) {
@@ -35,20 +40,24 @@ if (typeof document !== 'undefined') (() => {
   const scoreRows = rows.map(row => row.filter(input => !input.dataset.confidence));
   const state = document.querySelector('#save-state'), message = document.querySelector('#grid-message');
   let dirty = form.dataset.unsaved === 'true';
+  const nb = document.documentElement.lang === 'nb';
+  const tr = (en, no) => nb ? no : en;
   function validate(input) {
-    const result = input.dataset.confidence ? ScoreGrid.parseConfidence(input.value) : ScoreGrid.parse(input.value, Number(input.dataset.max));
+    const result = input.dataset.confidence ? ScoreGrid.parseConfidence(input.value) : ScoreGrid.parse(input.value, Number(input.dataset.max), input.dataset.mode, nb);
     input.setAttribute('aria-invalid', result.error ? 'true' : 'false');
     document.getElementById(input.getAttribute('aria-describedby')).textContent = result.error ? `${input.getAttribute('aria-label')}: ${result.error}` : '';
     return result;
   }
   function totals() {
-    scoreRows.forEach((row, i) => {
+    scoreRows.forEach((cells, i) => {
+      const row = cells.filter(input => input.dataset.mode === 'points');
       const values = row.map(input => ScoreGrid.parse(input.value, Number(input.dataset.max)));
-      let label = 'Incomplete';
-      if (values.some(v => v.error)) label = 'Invalid entry';
-      else if (values.every(v => v.status === 'exempt')) label = 'Exempt';
-      else if (values.every(v => ['absent', 'exempt'].includes(v.status))) label = 'Absent';
-      else if (values.every(v => ['missing', 'exempt'].includes(v.status))) label = 'Missing';
+      let label = tr('Incomplete', 'Ufullstendig');
+      if (!row.length) label = '—';
+      else if (values.some(v => v.error)) label = tr('Invalid entry', 'Ugyldig verdi');
+      else if (values.every(v => v.status === 'exempt')) label = tr('Exempt', 'Fritatt');
+      else if (values.every(v => ['absent', 'exempt'].includes(v.status))) label = tr('Absent', 'Fravær');
+      else if (values.every(v => ['missing', 'exempt'].includes(v.status))) label = tr('Missing', 'Mangler');
       else if (values.every(v => ['graded', 'exempt'].includes(v.status))) {
         const earned = values.reduce((sum, v) => sum + (v.score || 0), 0);
         const max = values.reduce((sum, v, c) => sum + (v.status === 'exempt' ? 0 : Number(row[c].dataset.max)), 0);
@@ -57,7 +66,7 @@ if (typeof document !== 'undefined') (() => {
       originalRows[i].querySelector('.row-total').textContent = label;
     });
   }
-  function changed() { dirty = true; state.textContent = 'Unsaved changes — save before generating dashboards'; totals(); }
+  function changed() { dirty = true; state.textContent = tr('Unsaved changes. Save before generating dashboards.', 'Ulagrede endringer. Lagre før du genererer elevrapporter.'); totals(); }
   function moveStudent(row, target, after) {
     if (!target || target === row) return;
     body.insertBefore(row, after ? target.nextElementSibling : target);
@@ -67,7 +76,7 @@ if (typeof document !== 'undefined') (() => {
     });
     changed();
     row.querySelector('[data-drag-handle]').focus({preventScroll: true});
-    message.textContent = `Moved student to row ${row.sectionRowIndex + 1}. Paste in the displayed order.`;
+    message.textContent = tr(`Moved student to row ${row.sectionRowIndex + 1}. Paste in the displayed order.`, `Eleven ble flyttet til rad ${row.sectionRowIndex + 1}. Lim inn i rekkefølgen som vises.`);
   }
   let draggedRow = null, dropTarget = null;
   function clearDropTarget() {
@@ -125,11 +134,12 @@ if (typeof document !== 'undefined') (() => {
       for (let dr = 0; dr < block.length; dr++) for (let dc = 0; dc < block[dr].length; dc++) {
         rows[r + dr][c + dc].value = block[dr][dc].trim(); validate(rows[r + dr][c + dc]);
       }
-      message.textContent = `Pasted ${block.length} rows × ${block[0].length} columns. Review and save.`; changed();
+      message.textContent = tr(`Pasted ${block.length} rows × ${block[0].length} columns. Review and save.`, `Limte inn ${block.length} rader × ${block[0].length} kolonner. Kontroller og lagre.`); changed();
     } catch (error) { message.textContent = error.message; }
   });
   table.addEventListener('keydown', e => {
     if (!e.target.matches('input')) return;
+    if (e.target.dataset.mode === 'text' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     let r = Number(e.target.dataset.row), c = Number(e.target.dataset.col);
     if (e.key === 'Enter') r += e.shiftKey ? -1 : 1;
     else if (e.key === 'ArrowDown') r++;
@@ -147,7 +157,7 @@ if (typeof document !== 'undefined') (() => {
     dirty = false;
   });
   document.querySelector('#generate-form').addEventListener('submit', e => {
-    if (dirty) { e.preventDefault(); message.textContent = 'Save scores before generating dashboards.'; }
+    if (dirty) { e.preventDefault(); message.textContent = tr('Save results before generating dashboards.', 'Lagre resultatene før du genererer elevrapporter.'); }
   });
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   totals();

@@ -6,7 +6,7 @@
 <form method="post" action="{{ url_for('generate', class_key=doc.id) }}">
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
   <button>{{ tr('Generate student dashboards', 'Generer elevrapporter') }}</button>
-  <p>Each student folder includes tests, grades and {{ 'course tree' if curriculum_id == 'custom-course' else ('Mathtree' if math_topics else 'Chemistree') }}.</p>
+  <p>{{ tr('Each student folder includes assessments, results and a course tree.', 'Hver elevmappe inneholder vurderinger, resultater og et fagkart.') }}</p>
 </form>
 {% endif %}
 {% if curriculum_id == 'chemistry-2025' %}

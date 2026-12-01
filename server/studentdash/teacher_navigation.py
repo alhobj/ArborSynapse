@@ -4,7 +4,8 @@ import sqlite3
 
 from .entry import EntryError
 from .question_levels import settings
-from .language import translator
+from functools import partial
+from .language import translate_error, translator
 
 
 def register_navigation(app, store):
@@ -53,5 +54,5 @@ def register_navigation(app, store):
             ('curriculum', tr('Curriculum', 'Læreplan'), url_for('entry.curriculum_review', key=key) if key else fallback),
             ('settings', tr('Settings', 'Innstillinger'), url_for('portability.transfer', class_key=key or '')),
         ]
-        return dict(language=language, tr=tr, teacher_nav=links, teacher_section=section, nav_class=doc,
+        return dict(language=language, local_error=partial(translate_error, language), tr=tr, teacher_nav=links, teacher_section=section, nav_class=doc,
                     nav_levels=settings(doc) if doc else None)

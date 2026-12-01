@@ -10,13 +10,18 @@
 {% if question_levels.single %}<p>Question level is automatically {{ question_levels.single }} for this single-level class.</p>{% else %}<p>{{ question_levels.help }}</p>{% endif %}<div class="table-wrap"><table class="entry-table"><thead><tr><th>{{ tr('Question / optional name', 'Oppgave / valgfritt navn') }}</th><th>{{ tr('Maximum marks', 'Maksimalt antall poeng') }}</th><th>{{ tr('Tags', 'Emneknagger') }}</th><th>{{ tr('Curriculum', 'Læreplan') }}</th>{% if not question_levels.single %}<th>{{ tr('Question level', 'Oppgavenivå') }}</th>{% endif %}</tr></thead><tbody>
 {% for q in payload.questions %}<tr class="metadata-question">
 <td><label>{{ tr('Question label', 'Oppgavenummer') }}<input class="metadata-number" value="{{ q.number }}" required maxlength="40"></label><label>{{ tr('Short name (optional)', 'Kort navn (valgfritt)') }}<input class="metadata-short-name" value="{{ q.get('name', '') }}" maxlength="200"></label></td>
-<td><label>{{ tr('Maximum marks', 'Maksimalt antall poeng') }}<input class="metadata-marks" type="number" min="0.0000001" step="any" value="{{ q.marks if q.marks is not none else '' }}" required></label></td>
+{% set existing = doc.assessments|selectattr('id', 'equalto', payload.get('assessment_id'))|first %}
+{% set previous = existing.questions|selectattr('number', 'equalto', q.number)|first if existing else none %}
+{% set mode = q.get('mode', previous.get('mode', 'points') if previous else 'points') %}
+<td><label>{{ tr('Scoring mode', 'Vurderingsform') }}<select class="metadata-mode">
+{% for key, label in [('points', tr('Points', 'Poeng')), ('level', tr('Low / medium / high', 'Lav / middels / høy')), ('text', tr('Text feedback', 'Teksttilbakemelding'))] %}<option value="{{ key }}"{% if key == mode %} selected{% endif %}>{{ label }}</option>{% endfor %}
+</select></label><label class="metadata-maximum">{{ tr('Maximum marks', 'Maksimalt antall poeng') }}<input class="metadata-marks" type="number" min="0.0000001" step="any" value="{{ q.marks if q.marks is not none else '' }}" required></label></td>
 <td>{% for category, tags in vocabulary.items() %}{% if tags or q.tags.get(category) %}<details><summary>{{ category_options.get(category, {}).get('label', category) }}: {{ q.tags.get(category, [])|join('; ') or 'Unknown' }}</summary><label>{{ category_options.get(category, {}).get('label', category) }}<select {% if category_options.get(category, {}).get('multiple', true) %}multiple{% endif %} class="metadata-tags" data-category="{{ category }}" data-label="{{ category_options.get(category, {}).get('label', category) }}" size="3">{% if not category_options.get(category, {}).get('multiple', true) %}<option value="">{{ tr('Unknown', 'Ukjent') }}</option>{% endif %}{% for tag in tags %}<option value="{{ tag }}" {% if tag in q.tags.get(category, []) %}selected{% endif %}>{{ tag }}</option>{% endfor %}{% for tag in q.tags.get(category, []) if tag not in tags %}<option value="{{ tag }}" selected>Unknown: {{ tag }}</option>{% endfor %}</select></label></details>{% else %}<p>{{ category_options.get(category, {}).get('label', category) }} · No configured values</p>{% endif %}{% endfor %}{% for category in q.tags if category not in vocabulary %}<p class="error">Unknown category: {{ category }}. Correct the response and preview again.</p>{% endfor %}</td>
 <td>{% from 'curriculum_select.html' import options, containers %}{% if curriculum_selection.groups or q.curriculum_nodes %}<details><summary>{{ tr('Curriculum parts', 'Læreplanmål') }}</summary>{% endif %}<div class="metadata-curriculum">{{ options(curriculum_selection.groups, q.curriculum_nodes, 'metadata-node') }}{{ containers(curriculum_selection.containers, q.curriculum_nodes, 'metadata-node') }}{% for id in q.curriculum_nodes if id not in curriculum %}<label class="error"><input type="checkbox" class="metadata-node" data-label="Unknown: {{ id }}" value="{{ id }}" checked> Unknown: {{ id }}</label>{% endfor %}</div>{% if curriculum_selection.groups or q.curriculum_nodes %}</details>{% endif %}<small class="metadata-selected-curriculum"></small></td>
 {% if not question_levels.single %}<td><label>{{ tr('Question level', 'Oppgavenivå') }}<select class="metadata-scope"><option value="">{{ tr('Unknown / unspecified', 'Ukjent / ikke angitt') }}</option>{% for scope in scopes %}<option value="{{ scope }}" {% if q.scope == scope %}selected{% endif %}>{{ question_levels.labels.get(scope, scope) }}</option>{% endfor %}{% if q.scope and q.scope not in scopes %}<option selected value="{{ q.scope }}">Unknown: {{ q.scope }}</option>{% endif %}</select></label></td>{% endif %}</tr>{% endfor %}
 </tbody></table></div><p><strong>{{ tr('Total maximum marks:', 'Maksimalt poengsum:') }} <span id="metadata-total">—</span></strong></p>
 {% if changes %}<div class="notice"><ul>{% for change in changes %}<li>{{ change }}</li>{% endfor %}</ul></div>{% endif %}
-<label><input type="checkbox" name="replace" value="yes" {% if changes %}required{% endif %}> If updating an existing assessment, I confirm replacement of changed metadata. Existing scores and matching question IDs are retained.</label>
+<label><input type="checkbox" name="replace" value="yes" {% if changes %}required{% endif %}> {{ tr('Confirm changes to the existing assessment. Results and IDs are kept for matching questions.', 'Bekreft endringene i vurderingen. Resultater og ID-er beholdes for oppgaver med samme nummer.') }}</label>
 <button type="submit">{{ tr('Import assessment', 'Importer vurdering') }}</button><p>{{ tr('This button confirms the assessment as a whole and opens the score grid. Invalid marks or unresolved unknown tags/nodes prevent import.', 'Knappen bekrefter vurderingen og åpner poengtabellen. Rett ugyldige makspoeng, ukjente emneknagger og ukjente læreplanmål før import.') }}</p></form></section>
 <details><summary>{{ tr('Pasted response (copy and correct if needed)', 'Innlimt svar (kopier og korriger ved behov)') }}</summary><textarea rows="10" readonly>{{ request.form.get('payload') or (payload|tojson(indent=2)) }}</textarea><a href="{{ url_for('assessment_import.upload', key=doc.id) }}">{{ tr('Return to paste a corrected response', 'Gå tilbake for å lime inn et korrigert svar') }}</a></details>
 {% endblock %}
@@ -33,7 +38,8 @@ function editedMetadata() {
     q.number = row.querySelector('.metadata-number').value;
     q.name = row.querySelector('.metadata-short-name').value;
     const marks = row.querySelector('.metadata-marks').value;
-    q.marks = marks === '' ? null : Number(marks);
+    q.mode = row.querySelector('.metadata-mode').value;
+    q.marks = q.mode !== 'points' || marks === '' ? null : Number(marks);
     for (const select of row.querySelectorAll('.metadata-tags')) q.tags[select.dataset.category] = [...select.selectedOptions].map(o => o.value).filter(Boolean);
     q.curriculum_nodes = [...row.querySelectorAll('.metadata-curriculum input:checked')].map(o => o.value);
     q.scope = {{ question_levels.single|tojson }} || row.querySelector('.metadata-scope').value;
@@ -41,12 +47,17 @@ function editedMetadata() {
   });
   return result;
 }
-function updateTotal() { for(const row of document.querySelectorAll('.metadata-question')) { row.querySelector('.metadata-selected-curriculum').textContent = [...row.querySelectorAll('.metadata-curriculum input:checked')].map(i=>i.dataset.label.trim()).join(' · ') || 'Unclassified'; for(const group of row.querySelectorAll('.curriculum-group')) group.querySelector('summary .group-count').textContent = `(${group.querySelectorAll('input:checked').length} selected)`; } const questions = editedMetadata().questions; document.querySelector('#metadata-total').textContent = questions.some(q => !Number.isFinite(q.marks) || q.marks <= 0) ? 'Correct missing/invalid marks' : questions.reduce((total, q) => total + q.marks, 0); }
+function updateTotal() { for(const row of document.querySelectorAll('.metadata-question')) { row.querySelector('.metadata-selected-curriculum').textContent = [...row.querySelectorAll('.metadata-curriculum input:checked')].map(i=>i.dataset.label.trim()).join(' · ') || {{ tr('Unclassified', 'Uklassifisert')|tojson }}; for(const group of row.querySelectorAll('.curriculum-group')) group.querySelector('summary .group-count').textContent = `(${group.querySelectorAll('input:checked').length} selected)`; } for (const row of document.querySelectorAll('.metadata-question')) {
+    const points = row.querySelector('.metadata-mode').value === 'points';
+    row.querySelector('.metadata-maximum').hidden = !points;
+    row.querySelector('.metadata-marks').disabled = !points;
+  }
+  const questions = editedMetadata().questions.filter(q => q.mode === 'points'); document.querySelector('#metadata-total').textContent = questions.some(q => !Number.isFinite(q.marks) || q.marks <= 0) ? {{ tr('Correct missing/invalid marks', 'Rett manglende eller ugyldige makspoeng')|tojson }} : questions.reduce((total, q) => total + q.marks, 0); }
 form.addEventListener('input', updateTotal);
 form.addEventListener('change', event => {
   if (event.target.matches('.metadata-tags')) {
     const select = event.target;
-    select.closest('details').querySelector('summary').textContent = select.dataset.label + ': ' + ([...select.selectedOptions].map(o => o.value).join('; ') || 'Unknown');
+    select.closest('details').querySelector('summary').textContent = select.dataset.label + ': ' + ([...select.selectedOptions].map(o => o.value).join('; ') || {{ tr('Unknown', 'Ukjent')|tojson }});
   }
   updateTotal();
 });

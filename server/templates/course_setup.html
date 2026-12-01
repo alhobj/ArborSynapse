@@ -20,7 +20,7 @@
 <section class="card">
 <h2>{{ '2. Last opp læreplanen til KI-verktøyet' if nb else '2. Attach the syllabus in your AI tool' }}</h2>
 <p>{{ 'Kopier teksten nedenfor. Legg ved læreplanen og eventuelt innholdsfortegnelsen fra boka i KI-verktøyet.' if nb else 'Copy the prompt below. Attach the syllabus and, if using a textbook, its contents page in your AI tool.' }}</p>
-<textarea rows="10" readonly aria-label="AI prompt">{{ prompt }}</textarea>
+<textarea rows="10" readonly aria-label='{{ tr("AI prompt", "KI-prompt") }}'>{{ prompt }}</textarea>
 <label>{{ 'Lim inn JSON fra KI-verktøyet' if nb else 'Paste the JSON from your AI tool' }}
 <textarea name="raw" rows="10">{{ values.raw }}</textarea></label>
 <button name="action" value="review" formnovalidate>{{ 'Forhåndsvis fagoppsettet' if nb else 'Preview course setup' }}</button>
@@ -34,6 +34,12 @@
 <dl>{% for key, items in profile.categories.items() %}<dt><strong>{{ profile.category_options[key].label }}</strong></dt><dd>{{ items|join(' · ') }}</dd>{% endfor %}</dl>
 <label>{{ 'Klassenavn' if nb else 'Class name' }} <input name="name" maxlength="200" required value="{{ values.name or values.subject }}"></label>
 <label>{{ 'Elevliste, ett navn per linje' if nb else 'Class roster, one name per line' }} <textarea name="roster" required rows="5">{{ values.roster }}</textarea></label>
+<label>{{ tr('Grading scale', 'Karakterskala') }}
+<select name="grade_scale">
+{% for value, label in [('6', '1–6'), ('7', '1–7'), ('0', tr('No grades', 'Uten karakterer'))] %}
+<option value="{{ value }}" {% if values.grade_scale == value %}selected{% endif %}>{{ label }}</option>
+{% endfor %}
+</select></label>
 <button name="action" value="create">{{ 'Opprett klasse' if nb else 'Create class' }}</button>
 </section>
 {% endif %}

@@ -109,12 +109,16 @@ def register_entry_routes(app, base_config):
             language = 'en'
         session['language'] = language
         values = {name: request.form.get(name, '') for name in ('subject', 'book', 'guidance', 'raw', 'name', 'roster')}
+        values['grade_scale'] = request.form.get('grade_scale', '7')
         action = request.form.get('action')
         profile, error = None, None
         if action in {'review', 'create'}:
             try:
                 profile = parse_course(values['raw'], values['subject'], values['book'], language)
                 if action == 'create':
+                    if values['grade_scale'] not in {'0', '6', '7'}:
+                        raise EntryError('Choose a supported grading scale.')
+                    profile['grade_scale'] = int(values['grade_scale'])
                     doc = store.create(values['name'], values['roster'], profile)
                     session['entered_class'] = doc['id']
                     return redirect(url_for('entry.class_page', key=doc['id']), code=303)
@@ -407,7 +411,7 @@ def register_entry_routes(app, base_config):
             for q in item['questions']:
                 value = item['scores'].get(student['id'], {}).get(q['id'], {'status': 'pending'})
                 row.append(f"{value['score']:g}" if value['status'] == 'graded' else
-                           ('' if value['status'] == 'pending' else value['status'][0].upper()))
+                           (value.get('feedback', '') if value['status'] in {'recorded', 'pending'} else value['status'][0].upper()))
             rows.append(row)
         error, cells = None, {}
         form_version = doc['version']

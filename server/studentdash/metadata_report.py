@@ -31,7 +31,11 @@ def evidence(data, sid):
     allowed = node_index(data.curriculum or {})
     categories = data.learning_settings.get('category_options', {})
     questions = []
-    for result in own:
+    entries = [(result, 'points', '') for result in own]
+    entries.extend(entry for entry in data.qualitative_results.get(sid, ())
+                   if entry[0].assessment_id in data.assessments)
+    order = {qid: index for index, qid in enumerate(data.questions)}
+    for result, mode, feedback in sorted(entries, key=lambda entry: order[entry[0].question_id]):
         question = data.questions[result.question_id]
         curriculum = []
         for key in data.question_curriculum.get(question.id, []):
@@ -49,7 +53,7 @@ def evidence(data, sid):
         verbs = [verb.strip() for verb in question.action_verb.split(',') if verb.strip()] if question.action_verb else []
         questions.append(dict(assessment_id=result.assessment_id, assessment=data.assessments[result.assessment_id].name,
             number=question.number, text=question.text, score=result.score, maximum=question.marks,
-            status=result.status, scope=question.level, curriculum=curriculum,
+            status='recorded' if feedback else result.status, mode=mode, feedback=feedback, scope=question.level, curriculum=curriculum,
             classifications=[(categories.get(category, {}).get('label', category), values)
                              for category, values in tags.items()],
             action_verb=', '.join(verb for verb in verbs if verb not in tagged_values)))

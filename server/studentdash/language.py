@@ -10,6 +10,12 @@ def translator(language):
     return partial(translate, language)
 
 ERRORS_NB = {
+    'Choose points, level or text for each question.': 'Velg poeng, nivå eller tekst for hver oppgave.',
+    'Clear recorded entries before changing a question’s scoring mode.': 'Tøm registrerte resultater før du endrer vurderingsformen for en oppgave.',
+    'Entries were not saved. Correct the highlighted cells.': 'Resultatene ble ikke lagret. Rett de markerte cellene.',
+    'Paste a complete JSON response of at most 1 MB.': 'Lim inn et fullstendig JSON-svar på maksimalt 1 MB.',
+    'Include 1–200 individually scored questions.': 'Ta med 1–200 oppgaver som vurderes separat.',
+
     'Choose a supported grading scale.': 'Velg en gyldig karakterskala.',
     'Enter one increasing percentage per grade, or leave the field blank.': 'Skriv én stigende prosentgrense per karakter, eller la feltet stå tomt.',
     'Assessment questions still use a removed classification. Reclassify them first.': 'Vurderingsoppgaver bruker fortsatt en fjernet klassifisering. Endre klassifiseringen på oppgavene først.',
