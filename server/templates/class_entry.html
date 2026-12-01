@@ -1,6 +1,6 @@
 {% extends 'entry_base.html' %}
 {% block body %}<h1>{{ doc.name }}</h1>
-{% if doc.profile.curriculum and doc.profile.curriculum.id == "custom-course" %}<p><a href="{{ url_for('entry.course_tree', key=doc.id) }}">{{ "Åpne fagkart" if doc.profile.curriculum.language == "nb" else "Open course tree" }}</a></p>{% endif %}
+{% if doc.profile.curriculum and doc.profile.curriculum.id == "custom-course" %}<p><a href="{{ url_for('entry.course_settings', key=doc.id) }}">{{ tr('Course settings', 'Faginnstillinger') }}</a></p><p><a href="{{ url_for('entry.course_tree', key=doc.id) }}">{{ "Åpne fagkart" if doc.profile.curriculum.language == "nb" else "Open course tree" }}</a></p>{% endif %}
 {% set curriculum_id = (doc.profile.curriculum or {}).get('id') %}
 {% if curriculum_id in ('chemistry-2025', 'math-ai-sl-2021', 'custom-course') %}
 <form method="post" action="{{ url_for('generate', class_key=doc.id) }}">

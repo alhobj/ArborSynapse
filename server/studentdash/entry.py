@@ -318,10 +318,10 @@ def save_scores(store, key, aid, rows, version, confidence=None, student_order=N
             value = suggested_grades[sid]
             if value == '':
                 grades.pop(sid, None)
-            elif str(value) in '1234567' and len(str(value)) == 1:
+            elif str(value) in {str(grade) for grade in range(1, doc['profile'].get('grade_scale', 7) + 1)}:
                 grades[sid] = int(value)
             else:
-                errors[f'{r}:grade'] = 'Choose a grade from 1 to 7 or leave it blank.'
+                errors[f'{r}:grade'] = 'Choose a grade on the class scale or leave it blank.'
         item['suggested_grades'] = grades
     if errors:
         raise EntryError('Entries were not saved. Correct the highlighted cells.', errors)
@@ -375,9 +375,13 @@ def as_workbook(path):
     data.learning_settings['category_options'] = deepcopy(doc['profile'].get('category_options', {}))
     for s in doc['students']:
         data.students[s['id']] = Student(s['id'], s['name'], s['email'], doc['name'])
+    from .models import GradeBoundary
+    scale = doc['profile'].get('grade_scale', 7)
+    data.boundaries = [GradeBoundary(i, value) for i, value in enumerate(doc['profile'].get('grade_boundaries', []), 1)]
     for a in doc['assessments']:
         aid = a['id']
-        data.assessment_suggested_grades[aid] = deepcopy(a.get('suggested_grades', {}))
+        data.assessment_suggested_grades[aid] = {sid: grade for sid, grade in a.get('suggested_grades', {}).items()
+                                                if 1 <= grade <= scale}
         data.assessment_confidence[aid] = deepcopy(a.get('confidence_ratings', {}))
         data.assessments[aid] = Assessment(aid, a['name'], date.fromisoformat(a['date']), '', sum(q['marks'] for q in a['questions']), a.get('assessment_type', 'assessment'))
         for q in a['questions']:

@@ -1,16 +1,21 @@
 <!doctype html>
 <html lang="{{ curriculum.language }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ curriculum.label }}</title>
-<style>:root{font:16px/1.55 system-ui,sans-serif;color:#203c34;background:#edf4ef}body{margin:0}main{max-width:900px;margin:auto;padding:1.25rem}details{background:#fff;border:1px solid #bfd3c7;border-radius:.6rem;margin:.5rem 0;padding:.55rem .8rem}summary{cursor:pointer;font-weight:650}.children{padding-left:1rem;border-left:2px solid #c6dbce}small{color:#496157}.marks{color:#275c49;margin-left:.5rem}a{color:#1a614d}.covered{background:#e1f0e8}.coverage{font-weight:400;font-size:.83rem;margin-left:.55rem}[hidden]{display:none!important}.question{margin:.25rem 0}input:not([type=checkbox]){font:inherit;width:min(100%,26rem);padding:.4rem;box-sizing:border-box}</style></head>
+<style>:root{font:16px/1.55 system-ui,sans-serif;color:#203c34;background:#edf4ef}body{margin:0}main{max-width:900px;margin:auto;padding:1.25rem}details{background:#fff;border:1px solid #bfd3c7;border-radius:.6rem;margin:.5rem 0;padding:.55rem .8rem}summary{cursor:pointer;font-weight:650}.children{padding-left:1rem;border-left:2px solid #c6dbce}small{color:#496157}.marks{color:#275c49;margin-left:.5rem}a{color:#1a614d}.covered{background:#e1f0e8}.coverage{font-weight:400;font-size:.83rem;margin-left:.55rem}[hidden]{display:none!important}.question{margin:.25rem 0}input:not([type=checkbox]){font:inherit;width:min(100%,26rem);padding:.4rem;box-sizing:border-box}.graph-scroll{overflow:auto;background:#f7fbf8;border:1px solid #bfd3c7;border-radius:.6rem;margin:1rem 0}.course-map{position:relative;min-width:max-content;padding:1rem}.course-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.map-row{position:relative;display:flex;justify-content:center;gap:1rem;margin-bottom:2rem}.map-node{display:flex;align-items:center;gap:.65rem;width:13rem;min-height:4.5rem;padding:.55rem;border:1px solid #8aac9b;border-left:6px solid #487c64;border-radius:.5rem;background:white;color:inherit;text-align:left;font:inherit;cursor:pointer}.map-node.covered{background:#e1f0e8}.map-name{flex:1;overflow-wrap:anywhere}.map-ring{flex:none;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:conic-gradient(#267b59 var(--earned),#e6bd44 0);font-weight:700;font-size:.74rem}.map-ring span{display:grid;place-items:center;background:white;border-radius:50%;width:2.35rem;height:2.35rem}.map-ring.empty{background:#cfdbd4;color:#50665b}button:focus-visible{outline:2px solid #276951;outline-offset:2px}</style></head>
 <body><main>
 {% set nb = curriculum.language == 'nb' %}
 <a href="{{ back }}">← {{ 'Tilbake' if nb else 'Back' }}</a>
 <h1>{{ curriculum.label }}</h1>
 {% if curriculum.textbook %}<p>{{ curriculum.textbook }}</p>{% endif %}
+<button id="map-toggle" type="button" aria-expanded="false" aria-controls="course-graph">{{ 'Vis grafisk fagkart' if nb else 'Show graphical course tree' }}</button>
+<div id="course-graph" class="graph-scroll" hidden><div class="course-map"><svg aria-hidden="true"></svg></div></div>
 {% macro branches(nodes) %}
 {% for node in nodes %}
 {% set marks = evidence.get(node.id) %}
-<details id="topic-{{ node.id }}" data-covered="{{ 'yes' if node.id in covered else 'no' }}"{% if node.id in covered %} class="covered"{% endif %}>
-<summary>{{ node.code }} {{ node.label }}{% if marks and marks.maximum %}<span class="marks">{{ '%g'|format(marks.score) }}/{{ '%g'|format(marks.maximum) }}</span>{% endif %}{% if node.id in covered %}<span class="coverage">{{ 'Gjennomgått i timen' if nb else 'Covered in class' }}</span>{% endif %}</summary>
+<details id="topic-{{ node.id }}" data-node="{{ node.id }}" data-parent="{{ node.parent or '' }}"
+ data-prerequisites="{{ node.prerequisites|tojson|forceescape }}"
+ data-earned="{{ marks.score if marks else 0 }}" data-maximum="{{ marks.maximum if marks else 0 }}"
+ data-covered="{{ 'yes' if node.id in covered else 'no' }}"{% if node.id in covered %} class="covered"{% endif %}>
+<summary><span class="topic-name">{{ node.code }} {{ node.label }}</span>{% if marks and marks.maximum %}<span class="marks">{{ '%g'|format(marks.score) }}/{{ '%g'|format(marks.maximum) }}</span>{% endif %}{% if node.id in covered %}<span class="coverage">{{ 'Gjennomgått i timen' if nb else 'Covered in class' }}</span>{% endif %}</summary>
 {% if editor %}<label><input type="checkbox" name="covered" value="{{ node.id }}"{% if node.id in covered %} checked{% endif %}> {{ 'Gjennomgått i timen' if nb else 'Covered in class' }}</label>{% endif %}
 {% if node.reference %}<p><small>{{ node.reference }}</small></p>{% endif %}
 {% if node.book_reference %}<p><small>{{ node.book_reference }}</small></p>{% endif %}
@@ -44,7 +49,77 @@ function applyCoverage() {
   topic.hidden = toggle.checked && topic.dataset.covered !== 'yes' && !topic.querySelector('[data-covered="yes"]');
  }
 }
-toggle?.addEventListener('change',applyCoverage);
+const mapToggle = document.getElementById('map-toggle');
+const graph = document.getElementById('course-graph');
+const map = graph.querySelector('.course-map');
+const svg = map.querySelector('svg');
+function drawMap() {
+ if (graph.hidden) return;
+ map.querySelectorAll('.map-row').forEach(row => row.remove());
+ svg.replaceChildren();
+ const topics = Array.from(document.querySelectorAll('details[data-node]')).filter(node => !node.hidden);
+ const levels = new Map();
+ const cards = new Map();
+ const rows = [];
+ for (const topic of topics) {
+  const {node, parent, earned, maximum, covered} = topic.dataset;
+  const level = levels.has(parent) ? levels.get(parent) + 1 : 0;
+  levels.set(node, level);
+  if (!rows[level]) {
+   rows[level] = document.createElement('div');
+   rows[level].className = 'map-row';
+   map.append(rows[level]);
+  }
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'map-node' + (covered === 'yes' ? ' covered' : '');
+  const label = document.createElement('span');
+  label.className = 'map-name';
+  label.textContent = topic.querySelector('.topic-name').textContent.trim();
+  card.append(label);
+  {% if not editor %}
+  const ring = document.createElement('span');
+  ring.className = 'map-ring' + (Number(maximum) ? '' : ' empty');
+  ring.style.setProperty('--earned', (Number(maximum) ? Number(earned)/Number(maximum)*100 : 0) + '%');
+  const mark = document.createElement('span');
+  mark.textContent = Number(earned) + '/' + Number(maximum);
+  ring.append(mark);
+  card.append(ring);
+  {% endif %}
+  card.addEventListener('click', () => {
+   if (location.hash === '#topic-' + node) revealTopic();
+   else location.hash = 'topic-' + node;
+  });
+  cards.set(node, card);
+  rows[level].append(card);
+ }
+ const origin = map.getBoundingClientRect();
+ for (const topic of topics) {
+  const to = cards.get(topic.dataset.node).getBoundingClientRect();
+  const parents = new Set([topic.dataset.parent, ...JSON.parse(topic.dataset.prerequisites)]);
+  for (const id of parents) {
+   if (!cards.has(id)) continue;
+   const from = cards.get(id).getBoundingClientRect();
+   const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+   const coordinates = {x1:from.left+from.width/2-origin.left, y1:from.bottom-origin.top,
+                        x2:to.left+to.width/2-origin.left, y2:to.top-origin.top};
+   for (const [key,value] of Object.entries(coordinates)) line.setAttribute(key,value);
+   line.setAttribute('stroke', id === topic.dataset.parent ? '#6a9681' : '#ae721c');
+   if (id !== topic.dataset.parent) line.setAttribute('stroke-dasharray','4 3');
+   svg.append(line);
+  }
+ }
+}
+mapToggle.addEventListener('click', () => {
+ graph.hidden = !graph.hidden;
+ mapToggle.setAttribute('aria-expanded', String(!graph.hidden));
+ mapToggle.textContent = graph.hidden
+  ? {{ ('Vis grafisk fagkart' if nb else 'Show graphical course tree')|tojson }}
+  : {{ ('Skjul grafisk fagkart' if nb else 'Hide graphical course tree')|tojson }};
+ drawMap();
+});
+addEventListener('resize', drawMap);
+toggle?.addEventListener('change', () => { applyCoverage(); drawMap(); });
 addEventListener('hashchange',revealTopic);
 revealTopic();
 </script></body></html>

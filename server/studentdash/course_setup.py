@@ -117,3 +117,28 @@ def course_nodes(curriculum):
     def branch(node):
         return dict(node, children=[branch(child) for child in children.get(node['id'], [])])
     return [branch(node) for node in children.get(None, [])]
+
+
+def editable_course(profile):
+    curriculum = profile['curriculum']
+    return dict(schema=COURSE_SCHEMA, nodes=[
+        dict(id=n['id'], title=n['label'], code=n.get('code', ''), parent=n.get('parent'),
+             prerequisites=n.get('prerequisites', []), reference=n.get('reference', ''),
+             book_reference=n.get('book_reference', '')) for n in curriculum['nodes']],
+        categories=[dict(id=key, name=profile.get('category_options', {}).get(key, {}).get('label', key),
+                         values=values) for key, values in profile['categories'].items()],
+        action_verb_category=profile.get('command_category'))
+
+
+def check_course_update(doc, profile):
+    """Keep historical evidence resolvable by stable topic and category IDs."""
+    allowed = node_index(profile['curriculum'])
+    used = set(doc.get('learning', {}).get('covered_course_topics', []))
+    for assessment in doc['assessments']:
+        for question in assessment['questions']:
+            used.update(question.get('curriculum_nodes', []))
+            for key, values in question.get('tags', {}).items():
+                if set(values) - set(profile['categories'].get(key, [])):
+                    raise EntryError('Assessment questions still use a removed classification. Reclassify them first.')
+    if used - allowed.keys():
+        raise EntryError('Assessment questions or coverage still use a removed topic. Clear those links first.')

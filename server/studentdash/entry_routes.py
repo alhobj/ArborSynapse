@@ -103,6 +103,7 @@ def register_entry_routes(app, base_config):
     @bp.route('/setup', methods=['GET', 'POST'])
     def setup():
         from .course_setup import course_nodes, parse_course, syllabus_prompt
+        from .language import translate_error
         language = request.values.get('language', 'en')
         if language not in {'en', 'nb'}:
             language = 'en'
@@ -119,10 +120,47 @@ def register_entry_routes(app, base_config):
                     return redirect(url_for('entry.class_page', key=doc['id']), code=303)
             except (ValueError, EntryError) as exc:
                 error = str(exc)
-        return render_template('course_setup.html', language=language, values=values, profile=profile, error=error,
+        return render_template('course_setup.html', language=language, values=values, profile=profile, error=translate_error(language, error),
                                nodes=course_nodes(profile['curriculum']) if profile else [],
                                prompt=syllabus_prompt(values['subject'], values['book'], values['guidance'], language)
                                if values['subject'] else ''), 400 if error else 200
+
+    @bp.route('/classes/<key>/course-settings', methods=['GET', 'POST'])
+    def course_settings(key):
+        from .course_setup import editable_course, parse_course, check_course_update
+        from .language import translate_error
+        doc = store.read(key)
+        profile = doc['profile']
+        curriculum = profile.get('curriculum') or {}
+        if curriculum.get('id') != 'custom-course':
+            abort(404)
+        raw = json.dumps(editable_course(profile), ensure_ascii=False, indent=2)
+        error = None
+        if request.method == 'POST':
+            raw = request.form.get('raw', raw)
+            try:
+                if request.form.get('action') == 'reuse':
+                    new = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
+                    session['entered_class'] = new['id']
+                    return redirect(url_for('entry.class_page', key=new['id']), code=303)
+                updated = parse_course(raw, curriculum['label'], curriculum.get('textbook', ''), curriculum['language'])
+                check_course_update(doc, updated)
+                scale = request.form.get('grade_scale', '7')
+                if scale not in {'0', '6', '7'}:
+                    raise EntryError('Choose a supported grading scale.')
+                limits = request.form.get('grade_boundaries', '').split()
+                boundaries = [float(value.replace(',', '.')) for value in limits]
+                if boundaries and (len(boundaries) != int(scale) or
+                                    any(not 0 <= value <= 100 for value in boundaries) or
+                                    any(a >= b for a, b in zip(boundaries, boundaries[1:]))):
+                    raise EntryError('Enter one increasing percentage per grade, or leave the field blank.')
+                doc['profile'] = dict(profile, **updated, grade_scale=int(scale), grade_boundaries=boundaries)
+                store.save(doc, version())
+                return redirect(url_for('entry.course_settings', key=key, saved=1), code=303)
+            except (ValueError, EntryError) as exc:
+                error = str(exc)
+        return render_template('course_settings.html', doc=doc, raw=raw, error=translate_error(curriculum['language'], error),
+                               saved=request.args.get('saved') == '1'), 400 if error else 200
 
     @bp.route('/classes/<key>/course-tree', methods=['GET', 'POST'])
     def course_tree(key):

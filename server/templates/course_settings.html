@@ -1,0 +1,33 @@
+{% extends 'entry_base.html' %}
+{% block body %}
+<p><a href="{{ url_for('entry.class_page', key=doc.id) }}">← {{ tr('Back to class', 'Tilbake til klassen') }}</a></p>
+<h1>{{ tr('Course settings', 'Faginnstillinger') }} · {{ doc.name }}</h1>
+{% if saved %}<p role="status">{{ tr('Saved.', 'Lagret.') }}</p>{% endif %}
+<section class="card">
+<h2>{{ tr('Edit course structure and classifications', 'Rediger fagkart og klassifiseringer') }}</h2>
+<p>{{ tr('Keep existing topic and category IDs when changing names or moving topics.', 'Behold emne- og kategori-ID-er når du endrer navn eller flytter emner.') }}</p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<input type="hidden" name="version" value="{{ doc.version }}">
+<label>{{ tr('Course JSON', 'JSON for faget') }} <textarea name="raw" rows="18" required>{{ raw }}</textarea></label>
+<label>{{ tr('Grade scale', 'Karakterskala') }} <select name="grade_scale">
+{% set current = request.form.get('grade_scale', doc.profile.get('grade_scale', 7)|string) %}
+<option value="0"{% if current == '0' %} selected{% endif %}>{{ tr('Marks only', 'Bare poeng') }}</option>
+{% for scale in [6, 7] %}<option value="{{ scale }}"{% if current == scale|string %} selected{% endif %}>1–{{ scale }}</option>{% endfor %}
+</select></label>
+<label>{{ tr('Minimum percentages for grades 1 and up, separated by spaces (optional)', 'Prosentgrenser fra karakter 1 og oppover, adskilt med mellomrom (valgfritt)') }}
+<input name="grade_boundaries" value="{{ request.form.get('grade_boundaries', doc.profile.get('grade_boundaries', [])|join(' ')) }}" placeholder="0 20 35 50 65 80"></label>
+<button name="action" value="save">{{ tr('Save settings', 'Lagre innstillinger') }}</button>
+</form>
+</section>
+<section class="card">
+<h2>{{ tr('Reuse this course in a new class', 'Bruk faget i en ny klasse') }}</h2>
+<p>{{ tr('The new class starts with the same course settings and its own roster.', 'Den nye klassen får samme faginnstillinger og sin egen elevliste.') }}</p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<label>{{ tr('Class name', 'Klassenavn') }} <input name="name" required maxlength="200"></label>
+<label>{{ tr('Student roster, one name per line', 'Elevliste, ett navn per linje') }} <textarea name="roster" rows="5" required></textarea></label>
+<button name="action" value="reuse">{{ tr('Create class', 'Opprett klasse') }}</button>
+</form>
+</section>
+{% endblock %}

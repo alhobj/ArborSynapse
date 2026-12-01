@@ -53,6 +53,24 @@ class CourseSetupTest(unittest.TestCase):
             saved = client.post(created.location + '/course-tree', data={
                 'csrf_token': csrf, 'version': store.read(key)['version'], 'covered': 'critical'})
             self.assertEqual(saved.status_code, 303)
+            settings = created.location + '/course-settings'
+            self.assertIn('Karakterskala', client.get(settings).text)
+            version = store.read(key)['version']
+            removed = dict(raw, nodes=[dict(id='sources', title='Kilder')])
+            blocked = client.post(settings, data=dict(csrf_token=csrf, version=version,
+                                                       raw=json.dumps(removed), grade_scale='6'))
+            self.assertEqual(blocked.status_code, 400)
+            self.assertIn('Et fjernet emne', blocked.text)
+            raw['nodes'][1]['title'] = 'Kildekritikk og tolkning'
+            configured = client.post(settings, data=dict(csrf_token=csrf, version=version,
+                raw=json.dumps(raw), grade_scale='6', grade_boundaries='0 20 35 50 65 80'))
+            self.assertEqual(configured.status_code, 303)
+            self.assertEqual(store.read(key)['profile']['grade_scale'], 6)
+            copied = client.post(settings, data=dict(csrf_token=csrf, action='reuse', name='Historie neste år', roster='Elev C'))
+            self.assertEqual(copied.status_code, 303)
+            cloned = store.read(copied.location.rsplit('/', 1)[-1])
+            self.assertEqual(cloned['assessments'], [])
+            self.assertEqual(cloned['profile']['grade_scale'], 6)
             generated = client.post('/generate?class_key=' + key, data={'csrf_token': csrf})
             self.assertEqual(generated.status_code, 303)
             trees = sorted((folder / 'exports').rglob('course-tree.html'))
@@ -64,3 +82,6 @@ class CourseSetupTest(unittest.TestCase):
             report = next(trees[0].parent.glob('Elev A*.html')).read_text(encoding='utf-8')
             self.assertIn('Ferdigheter', report)
             self.assertIn('Vurderingshistorikk', report)
+            self.assertIn('Vis grafisk fagkart', trees[0].read_text(encoding='utf-8'))
+            self.assertIn('Kildekritikk og tolkning', report)
+            self.assertIn('Forslag til karakter 5', report)
