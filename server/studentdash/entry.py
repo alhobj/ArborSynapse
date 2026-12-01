@@ -394,6 +394,7 @@ def as_workbook(path):
     data.learning_settings = dict(deepcopy(doc.get('learning', {})), class_id=doc['id'])
     data.learning_settings['metadata_only'] = any(a.get('metadata_only') for a in doc['assessments'])
     data.learning_settings['class_based'] = True
+    data.learning_settings['grade_scale'] = doc['profile'].get('grade_scale', 7)
     data.learning_settings['report_categories'] = deepcopy(doc['profile']['categories'])
     data.learning_settings['category_options'] = deepcopy(doc['profile'].get('category_options', {}))
     for s in doc['students']:

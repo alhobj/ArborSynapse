@@ -304,6 +304,7 @@ def render_student(data, sid, include_examples=True, state=None, **context):
         curriculum = data.curriculum or {}
         return template_environment().get_template('metadata_student.html').render(
             student=student, reports=reports, assessment_types=TYPES,
+            show_grades=data.learning_settings.get('grade_scale', 7) != 0,
             class_name=data.students[sid].class_name,
             student_name=data.students[sid].name,
             course_label=curriculum.get("label"), language=curriculum.get("language", "en"),

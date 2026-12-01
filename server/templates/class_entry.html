@@ -10,11 +10,11 @@
 </form>
 {% endif %}
 {% if curriculum_id == 'chemistry-2025' %}
-<p><a class="button-link" href="{{ url_for('tree_export.page', key=doc.id) }}">Review Chemistree question mappings</a></p>
+<p><a class="button-link" href="{{ url_for('tree_export.page', key=doc.id) }}">{{ tr("Review Chemistree question mappings", "Kontroller oppgavenes koblinger til Chemistree") }}</a></p>
 {% endif %}
 {% if math_topics %}
 <details class="card" id="mathtree-coverage"{% if coverage_message or error %} open{% endif %}>
-  <summary>Mathtree classroom coverage</summary>
+  <summary>{{ tr("Mathtree classroom coverage", "Gjennomgåtte emner i Mathtree") }}</summary>
   {% if coverage_message %}<p class="notice" role="status">{{ coverage_message }}</p>{% endif %}
   {% set covered = doc.get('learning', {}).get('covered_math_topics', []) %}
   <form method="post" action="{{ url_for('entry.class_page', key=doc.id) }}">
@@ -29,13 +29,13 @@
         {% endfor %}
       </fieldset>
     {% endfor %}
-    <button>Save covered topics</button>
+    <button>{{ tr("Save covered topics", "Lagre gjennomgåtte emner") }}</button>
   </form>
 </details>
 {% endif %}
 {% if chemistry_topics %}
 <details class="card" id="chemistry-coverage"{% if coverage_message or error %} open{% endif %}>
-  <summary>Chemistree classroom coverage</summary>
+  <summary>{{ tr("Chemistree classroom coverage", "Gjennomgåtte emner i Chemistree") }}</summary>
   {% if coverage_message %}<p class="notice" role="status">{{ coverage_message }}</p>{% endif %}
   {% set covered = doc.get('learning', {}).get('covered_chemistry_topics', []) %}
   <form method="post" action="{{ url_for('entry.class_page', key=doc.id) }}">
@@ -57,7 +57,7 @@
         {% endfor %}
       </details>
     {% endfor %}
-    <button>Save covered topics</button>
+    <button>{{ tr("Save covered topics", "Lagre gjennomgåtte emner") }}</button>
   </form>
 </details>
 <script>
