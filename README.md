@@ -39,8 +39,9 @@ student dashboards**. Open the class's course tree to mark topics covered.
 Each student's folder contains the report and a linked offline course tree.
 Files are generated locally under `output/`; class data lives in `data/`.
 
-Setup, the course tree, and key report headings support English and Norwegian
-Bokmål. Some inherited teacher and report text is still English. The general
+Setup, the course tree, assessment and score-entry controls, and key report headings
+support English and Norwegian Bokmål. Some inherited help text, validation messages,
+and secondary teacher screens are still English. The general
 tree is a collapsible hierarchy with prerequisite links, coverage, and marks.
 
 ## Test

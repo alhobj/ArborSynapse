@@ -21,7 +21,7 @@ class CourseSetupTest(unittest.TestCase):
             fields = dict(csrf_token=csrf, language='nb', subject='Historie',
                           book='Lærebok i historie', name='Historie demo', roster='Elev A\nElev B')
             prompt = client.post('/setup', data=dict(fields, action='prompt')).text
-            self.assertIn('Norwegian Bokmål', prompt)
+            self.assertIn('Lag et fagkart for Historie på norsk bokmål', prompt)
             self.assertNotIn('Elev A', prompt)
             raw = dict(schema='genarbor-course-v1',
                        nodes=[dict(id='sources', title='Kilder'),
@@ -37,6 +37,7 @@ class CourseSetupTest(unittest.TestCase):
             self.assertEqual(created.status_code, 303)
             key = created.location.rsplit('/', 1)[-1]
             self.assertIn('Kildekritikk', client.get(created.location + '/course-tree').text)
+            self.assertIn('Importer vurdering', client.get(created.location).text)
             store = ClassStore(folder / 'entered_classes')
             doc = store.read(key)
             sids = [student['id'] for student in doc['students']]
@@ -46,6 +47,9 @@ class CourseSetupTest(unittest.TestCase):
                                 tags={'verb': ['Drøft'], 'skills': ['Vurdere kilder']},
                                 curriculum_nodes=['critical'])]), doc['version'])
             save_scores(store, key, aid, [['2'], ['0']], store.read(key)['version'])
+            scores = client.get(f'{created.location}/assessments/{aid}/scores')
+            self.assertEqual(scores.status_code, 200)
+            self.assertIn('Lagre poeng', scores.text)
             saved = client.post(created.location + '/course-tree', data={
                 'csrf_token': csrf, 'version': store.read(key)['version'], 'covered': 'critical'})
             self.assertEqual(saved.status_code, 303)

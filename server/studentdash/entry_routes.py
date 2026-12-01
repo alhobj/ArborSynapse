@@ -106,6 +106,7 @@ def register_entry_routes(app, base_config):
         language = request.values.get('language', 'en')
         if language not in {'en', 'nb'}:
             language = 'en'
+        session['language'] = language
         values = {name: request.form.get(name, '') for name in ('subject', 'book', 'guidance', 'raw', 'name', 'roster')}
         action = request.form.get('action')
         profile, error = None, None

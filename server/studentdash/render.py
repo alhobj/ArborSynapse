@@ -15,11 +15,14 @@ from .config import ROOT
 from .excel import read_workbook, WorkbookError
 from .workspace import Workspace
 from .freshness import fingerprints
+from .language import translator
 
 
 def template_environment():
-    return Environment(loader=FileSystemLoader(ROOT / 'templates'),
+    env = Environment(loader=FileSystemLoader(ROOT / 'templates'),
                        autoescape=select_autoescape(['html']), trim_blocks=True, lstrip_blocks=True)
+    env.globals['tr'] = translator('en')
+    return env
 
 
 def safe_export_label(label, fallback):
@@ -303,7 +306,8 @@ def render_student(data, sid, include_examples=True, state=None, **context):
             student=student, reports=reports, assessment_types=TYPES,
             class_name=data.students[sid].class_name,
             student_name=data.students[sid].name,
-            course_label=curriculum.get("label"), language=curriculum.get("language", "en"), **context)
+            course_label=curriculum.get("label"), language=curriculum.get("language", "en"),
+            tr=translator(curriculum.get("language")), **context)
     context.setdefault('resource_base', '/practice/')
     context['learning_context'] = learner_context(data, sid, state, context.pop('completed_tickets', []))
     student = build_dashboard(data, sid, include_examples, workspace_state=state)

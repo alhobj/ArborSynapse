@@ -15,7 +15,7 @@ def digest(value):
 def fingerprints(config, state=None):
     state = state if state is not None else Workspace(config.workspace).export_state()
     sources = [ROOT / 'templates' / name for name in ('student.html', 'style.html', 'student_night.html', 'student_navigation.js', 'next_plan.html', 'metadata_student.html', 'curriculum_tree.html', 'next_plan_snapshot.html', 'curriculum_select.html', 'course_tree.html')]
-    sources += [ROOT / 'studentdash' / name for name in ('analytics.py', 'models.py', 'excel.py', 'question_data.py', 'render.py', 'workspace.py', 'examples.py', 'freshness.py', 'entry.py', 'classification.py', 'curriculum.py', 'learning.py', 'metadata_report.py', 'curriculum_tree.py', 'assessment_types.py', 'confidence.py', 'course_profile.py', 'course_setup.py')]
+    sources += [ROOT / 'studentdash' / name for name in ('analytics.py', 'models.py', 'excel.py', 'question_data.py', 'render.py', 'workspace.py', 'examples.py', 'freshness.py', 'entry.py', 'classification.py', 'curriculum.py', 'learning.py', 'metadata_report.py', 'curriculum_tree.py', 'assessment_types.py', 'confidence.py', 'course_profile.py', 'course_setup.py', 'language.py')]
     sources += sorted((ROOT / 'curricula').glob('*.json'))
     sources += sorted((ROOT / 'resources').rglob('*.html'))
     sources += sorted((ROOT / 'resources').rglob('*.js'))

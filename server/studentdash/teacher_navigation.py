@@ -4,13 +4,14 @@ import sqlite3
 
 from .entry import EntryError
 from .question_levels import settings
+from .language import translator
 
 
 def register_navigation(app, store):
     @app.context_processor
     def navigation():
         if session.get('simulated_student'):
-            return dict(teacher_nav=[], teacher_section='', nav_class=None, nav_levels=None)
+            return dict(teacher_nav=[], teacher_section='', nav_class=None, nav_levels=None, tr=translator('en'))
         key = (request.view_args or {}).get('key') or request.values.get('class_key') or session.get('entered_class')
         doc = None
         if key:
@@ -18,6 +19,11 @@ def register_navigation(app, store):
                 doc = store.read(key)
             except (EntryError, sqlite3.Error, OSError, ValueError):
                 pass
+        course = (doc or {}).get('profile', {}).get('curriculum') or {}
+        language = (request.values.get('language', 'en') if request.endpoint == 'entry.setup'
+                    else course.get('language') or session.get('language', 'en'))
+        language = 'nb' if language == 'nb' else 'en'
+        tr = translator(language)
         key = doc['id'] if doc else None
         if doc:
             session['entered_class'] = key
@@ -41,11 +47,11 @@ def register_navigation(app, store):
         fallback = url_for('entry.classes')
         links = [
             ('home', 'Studentdash', url_for('index', class_key=key or '', section='home')),
-            ('classes', 'Classes', fallback),
-            ('assessments', 'Assessments', url_for('entry.class_page', key=key, section='assessments', _anchor='assessments') if key else fallback),
-            ('students', 'Students', url_for('index', class_key=key or '', section='students', _anchor='students')),
-            ('curriculum', 'Curriculum', url_for('entry.curriculum_review', key=key) if key else fallback),
-            ('settings', 'Settings', url_for('portability.transfer', class_key=key or '')),
+            ('classes', tr('Classes', 'Klasser'), fallback),
+            ('assessments', tr('Assessments', 'Vurderinger'), url_for('entry.class_page', key=key, section='assessments', _anchor='assessments') if key else fallback),
+            ('students', tr('Students', 'Elever'), url_for('index', class_key=key or '', section='students', _anchor='students')),
+            ('curriculum', tr('Curriculum', 'Læreplan'), url_for('entry.curriculum_review', key=key) if key else fallback),
+            ('settings', tr('Settings', 'Innstillinger'), url_for('portability.transfer', class_key=key or '')),
         ]
-        return dict(teacher_nav=links, teacher_section=section, nav_class=doc,
+        return dict(language=language, tr=tr, teacher_nav=links, teacher_section=section, nav_class=doc,
                     nav_levels=settings(doc) if doc else None)

@@ -1,14 +1,14 @@
 {% extends 'entry_base.html' %}
 {% block title %}My classes · Studentdash{% endblock %}
 {% block body %}
-<h1>My classes</h1><p><a class="button-link" href="{{ url_for('entry.setup') }}">Set up a course / Sett opp et fag</a></p><p>Create your class once, then reuse its roster for each assessment.</p>
-<section class="card"><h2>Open a class</h2>{% for c in classes %}<p><a href="{{ url_for('entry.class_page', key=c.id) }}">{{ c.name }}</a> · {{ c.students|length }} students · {{ c.assessments|length }} assessments</p>{% else %}<p>No classes yet. Create your first class below.</p>{% endfor %}</section>
-<section class="card"><h2>Create a class</h2><form method="post">
+<h1>{{ tr('My classes', 'Mine klasser') }}</h1><p><a class="button-link" href="{{ url_for('entry.setup') }}">{{ tr('Set up a course / Sett opp et fag', 'Sett opp et fag') }}</a></p><p>{{ tr('Create your class once, then reuse its roster for each assessment.', 'Opprett klassen én gang og bruk samme elevliste for hver vurdering.') }}</p>
+<section class="card"><h2>{{ tr('Open a class', 'Åpne en klasse') }}</h2>{% for c in classes %}<p><a href="{{ url_for('entry.class_page', key=c.id) }}">{{ c.name }}</a> · {{ c.students|length }} students · {{ c.assessments|length }} assessments</p>{% else %}<p>{{ tr('No classes yet. Create your first class below.', 'Du har ingen klasser ennå. Opprett den første klassen nedenfor.') }}</p>{% endfor %}</section>
+<section class="card"><h2>{{ tr('Create a class', 'Opprett en klasse') }}</h2><form method="post">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-<label>Class name <input name="name" required maxlength="200" value="{{ request.form.get('name', '') }}" placeholder="Chemistry 2026"></label>
-<label for="class-curriculum">Curriculum</label><select id="class-curriculum" name="curriculum_id"><option value="">No curriculum</option>{% for c in curricula %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}</select>
-<label>Paste student roster <textarea name="roster" rows="9" required placeholder="Student name&#10;Another student">{{ request.form.get('roster', '') }}</textarea></label>
-<p>Copy one name per row from Excel. You may include email addresses in a second column. Do not include a heading row. Names can be repeated; use a distinguishing name or email where needed.</p>
-<button>Create class</button></form></section>
-<details class="card"><summary>Existing workbook / demonstration</summary><p>Your existing workbook and its data remain separate.</p><form method="post" action="{{ url_for('entry.legacy') }}"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button>Open existing workbook</button></form></details>
+<label>{{ tr('Class name', 'Klassenavn') }} <input name="name" required maxlength="200" value="{{ request.form.get('name', '') }}" placeholder="Chemistry 2026"></label>
+<label for="class-curriculum">{{ tr('Curriculum', 'Læreplan') }}</label><select id="class-curriculum" name="curriculum_id"><option value="">{{ tr('No curriculum', 'Ingen læreplan') }}</option>{% for c in curricula %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}</select>
+<label>{{ tr('Paste student roster', 'Lim inn elevlisten') }} <textarea name="roster" rows="9" required placeholder="Student name&#10;Another student">{{ request.form.get('roster', '') }}</textarea></label>
+<p>{{ tr('Copy one name per row from Excel. You may include email addresses in a second column. Do not include a heading row. Names can be repeated; use a distinguishing name or email where needed.', 'Kopier ett navn per rad fra Excel. Du kan ta med e-postadresser i en andre kolonne. Utelat overskriften, og skill elever med samme navn ved behov.') }}</p>
+<button>{{ tr('Create class', 'Opprett klasse') }}</button></form></section>
+<details class="card"><summary>{{ tr('Existing workbook / demonstration', 'Eksisterende arbeidsbok / demonstrasjon') }}</summary><p>{{ tr('Your existing workbook and its data remain separate.', 'Den eksisterende arbeidsboken og dataene i den holdes atskilt.') }}</p><form method="post" action="{{ url_for('entry.legacy') }}"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button>{{ tr('Open existing workbook', 'Åpne eksisterende arbeidsbok') }}</button></form></details>
 {% endblock %}

@@ -1,14 +1,14 @@
 {% extends 'entry_base.html' %}
-{% block body %}<h1>Import assessment</h1>
-<form method="get"><label>Assessment type<select aria-label="Assessment type" name="assessment_type"><option value="assessment" {{ 'selected' if request.args.get('assessment_type', 'assessment') == 'assessment' else '' }}>Assessment</option><option value="exit_ticket" {{ 'selected' if request.args.get('assessment_type', 'assessment') == 'exit_ticket' else '' }}>Exit ticket</option></select></label><button>Update prompt</button></form>
-<section class="card"><h2>1. Copy the prompt into ChatGPT</h2>
-<p>Attach the test paper in ChatGPT. Studentdash needs only question labels, maximum marks, tags, curriculum links and scope. No test, mark scheme, answers or full question text is uploaded or stored here.</p>
-<label>Prompt for ChatGPT<textarea id="chatgpt-prompt" rows="8" readonly>{{ chatgpt_prompt }}</textarea></label>
-<button type="button" id="copy-chatgpt-prompt">Copy prompt</button> <span id="chatgpt-copy-status" role="status"></span></section>
-<section class="card"><h2>2. Paste the response</h2>
+{% block body %}<h1>{{ tr('Import assessment', 'Importer vurdering') }}</h1>
+<form method="get"><label>{{ tr('Assessment type', 'Vurderingstype') }}<select aria-label="Assessment type" name="assessment_type"><option value="assessment" {{ 'selected' if request.args.get('assessment_type', 'assessment') == 'assessment' else '' }}>{{ tr('Assessment', 'Vurdering') }}</option><option value="exit_ticket" {{ 'selected' if request.args.get('assessment_type', 'assessment') == 'exit_ticket' else '' }}>{{ tr('Exit ticket', 'Utgangsbillett') }}</option></select></label><button>{{ tr('Update prompt', 'Oppdater prompten') }}</button></form>
+<section class="card"><h2>{{ tr('1. Copy the prompt into ChatGPT', '1. Kopier prompten til ChatGPT') }}</h2>
+<p>{{ tr('Attach the test paper in ChatGPT. Studentdash needs only question labels, maximum marks, tags, curriculum links and scope. No test, mark scheme, answers or full question text is uploaded or stored here.', 'Legg ved prøven i ChatGPT. Programmet trenger bare oppgavenumre, makspoeng, emneknagger, læreplanmål og nivå. Selve prøven, fasiten og full oppgavetekst lastes ikke opp her.') }}</p>
+<label>{{ tr('Prompt for ChatGPT', 'Prompt til ChatGPT') }}<textarea id="chatgpt-prompt" rows="8" readonly>{{ chatgpt_prompt }}</textarea></label>
+<button type="button" id="copy-chatgpt-prompt">{{ tr('Copy prompt', 'Kopier prompten') }}</button> <span id="chatgpt-copy-status" role="status"></span></section>
+<section class="card"><h2>{{ tr('2. Paste the response', '2. Lim inn svaret') }}</h2>
 <form method="post"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="version" value="{{ doc.version }}"><input type="hidden" name="method" value="metadata">
-<label>Assessment to update (optional)<select name="assessment_id"><option value="">Match existing name/date, or create new</option>{% for a in doc.assessments %}<option value="{{ a.id }}">{{ a.date }} · {{ a.name }}</option>{% endfor %}</select></label>
-<label>Paste ChatGPT response<textarea name="chatgpt_response" rows="10" maxlength="1000000" required>{{ request.form.get('chatgpt_response', '') }}</textarea></label>
-<button>Preview assessment</button></form><p>Next: edit a compact table if needed and click Import assessment once. Missing classifications are allowed; marks must be positive. Empty classification fields preserve existing values when updating an assessment.</p></section>
+<label>{{ tr('Assessment to update (optional)', 'Vurdering som skal oppdateres (valgfritt)') }}<select name="assessment_id"><option value="">{{ tr('Match existing name/date, or create new', 'Finn samme navn og dato, eller opprett en ny vurdering') }}</option>{% for a in doc.assessments %}<option value="{{ a.id }}">{{ a.date }} · {{ a.name }}</option>{% endfor %}</select></label>
+<label>{{ tr('Paste ChatGPT response', 'Lim inn svaret fra ChatGPT') }}<textarea name="chatgpt_response" rows="10" maxlength="1000000" required>{{ request.form.get('chatgpt_response', '') }}</textarea></label>
+<button>{{ tr('Preview assessment', 'Forhåndsvis vurderingen') }}</button></form><p>{{ tr('Next: edit a compact table if needed and click Import assessment once. Missing classifications are allowed; marks must be positive. Empty classification fields preserve existing values when updating an assessment.', 'Rediger forhåndsvisningen ved behov, og trykk deretter Importer vurdering. Manglende klassifiseringer er tillatt. Makspoeng må være positive. Ved oppdatering beholdes tidligere klassifiseringer når feltene er tomme.') }}</p></section>
 {% endblock %}
 {% block scripts %}<script>{% include 'chatgpt_import.js' %}</script>{% endblock %}

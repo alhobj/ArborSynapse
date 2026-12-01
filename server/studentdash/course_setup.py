@@ -32,6 +32,23 @@ def syllabus_prompt(subject, book, guidance, language):
         'Keep syllabus references even when using book chapters. Do not infer textbook chapter numbers from its title. '
         'Do not include student names, scores, answers or personal data.'
     )
+    if language == 'nb':
+        instructions = (
+            f'Lag et fagkart for {subject} på norsk bokmål (Norwegian Bokmål) basert på vedlagt læreplan. '
+            'Svar med ett JSON-objekt. Behold feltnavnene i eksempelet. '
+            'Del læreplanen inn i hovedemner og underemner som kan vurderes hver for seg. '
+            'Bruk korte titler, behold offisielle koder og oppgi sidetall eller avsnitt i reference. '
+            'Bruk unike, stabile ID-er uten mellomrom. Bruk parent for hierarki og prerequisites for tydelige forkunnskaper. '
+            'Ikke finn på læreplanmål, referanser eller avhengigheter. La referansefeltene stå tomme når kilden mangler. '
+            'Foreslå tydelige vurderingskategorier fra læreplanen, for eksempel ferdigheter, handlingsverb, '
+            'oppgavekontekst eller metoder, med verdier læreren kan tilordne oppgaver. '
+            'Oppgi ID-en til kategorien for handlingsverb i action_verb_category, eller null hvis den ikke passer. '
+            'Bruk lærebokens kapittelinndeling eller book_reference bare når en innholdsfortegnelse eller annen kilde er vedlagt. '
+            'Behold læreplanreferansene. Ikke utled kapittelnumre fra boktittelen. '
+            'Ikke ta med elevnavn, poeng, fasit eller personopplysninger.'
+        )
+        example['nodes'][0].update(title='Eksempel på emne', reference='Læreplan, s. 4')
+        example['categories'][0].update(name='Handlingsverb', values=['Forklar'])
     inputs = {'subject': subject, 'textbook': book or None, 'teacher_guidance': guidance or None}
     return instructions + '\n\n' + json.dumps(inputs, ensure_ascii=False, indent=2) + '\n\n' + json.dumps(example, indent=2)
 
