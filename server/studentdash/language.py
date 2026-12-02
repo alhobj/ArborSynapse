@@ -10,6 +10,16 @@ def translator(language):
     return partial(translate, language)
 
 ERRORS_NB = {
+    'Choose topics from this course tree.': 'Velg emner fra dette fagkartet.',
+    'Check the required text fields and their lengths.': 'Kontroller at de obligatoriske tekstfeltene er fylt ut, og at teksten er kort nok.',
+    'Use IDs of at most 64 letters, numbers, dots, dashes or underscores.': 'Bruk ID-er på inntil 64 bokstaver, tall, punktum, bindestreker eller understreker.',
+    'Include between 1 and 400 syllabus topics.': 'Ta med mellom 1 og 400 emner fra læreplanen.',
+    'Each topic must have an ID, title and valid prerequisite list.': 'Hvert emne må ha en ID, en tittel og en gyldig liste over forkunnskaper.',
+    'Include up to 20 classification categories.': 'Ta med inntil 20 klassifiseringskategorier.',
+    'Each classification category needs a name and 1–100 values.': 'Hver kategori trenger et navn og 1–100 verdier.',
+    'Classification category IDs must be unique.': 'Hver kategori må ha en unik ID.',
+    'The action-verb category must refer to a configured category.': 'ID-en for handlingsverb må vise til en kategori som er satt opp.',
+
     'Choose points, level or text for each question.': 'Velg poeng, nivå eller tekst for hver oppgave.',
     'Clear recorded entries before changing a question’s scoring mode.': 'Tøm registrerte resultater før du endrer vurderingsformen for en oppgave.',
     'Entries were not saved. Correct the highlighted cells.': 'Resultatene ble ikke lagret. Rett de markerte cellene.',

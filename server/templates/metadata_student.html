@@ -6,7 +6,7 @@
 {% if tree_link %}<p><a href="{{ tree_link[0] }}">{{ 'Åpne' if nb else 'Open' }} {{ tree_link[1] }}</a></p>{% endif %}
 {% if draft_preview|default(false) %}<section><h2>{{ tr('Teacher-only draft preview', 'Forhåndsvisning for lærer') }}</h2><p>{{ tr('Previewing saved feedback for', 'Forhåndsviser lagret tilbakemelding for') }} {{ draft_assessment }}.</p><a href="{{ editor_url }}">{{ tr('Back to editor', 'Tilbake til redigering') }}</a><form method="post" action="{{ publish_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ draft_record.version }}"><button>{{ tr('Publish this saved draft', 'Publiser lagret utkast') }}</button></form></section>{% endif %}
 
-<label>{{ tr('Assessment type', 'Vurderingstype') }} <select aria-label="Assessment type" id="report-type"><option value="">{{ tr('All types', 'Alle typer') }}</option>{% for key, label in assessment_types.items() %}<option value="{{ key }}">{{ tr(label, 'Utgangsbillett' if key == 'exit_ticket' else 'Vurdering') }}</option>{% endfor %}</select></label>
+<label>{{ tr('Assessment type', 'Vurderingstype') }} <select aria-label="{{ tr('Assessment type', 'Vurderingstype') }}" id="report-type"><option value="">{{ tr('All types', 'Alle typer') }}</option>{% for key, label in assessment_types.items() %}<option value="{{ key }}">{{ tr(label, 'Utgangsbillett' if key == 'exit_ticket' else 'Vurdering') }}</option>{% endfor %}</select></label>
 {% if classification_export is defined %}{% include 'exported_classifications.html' %}{% endif %}
 {% from 'curriculum_tree.html' import display with context %}
 {% for filtered in reports %}{% set view=filtered.student %}{% set report=filtered.report %}

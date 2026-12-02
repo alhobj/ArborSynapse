@@ -1,125 +1,313 @@
 <!doctype html>
-<html lang="{{ curriculum.language }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ curriculum.label }}</title>
-<style>:root{font:16px/1.55 system-ui,sans-serif;color:#203c34;background:#edf4ef}body{margin:0}main{max-width:900px;margin:auto;padding:1.25rem}details{background:#fff;border:1px solid #bfd3c7;border-radius:.6rem;margin:.5rem 0;padding:.55rem .8rem}summary{cursor:pointer;font-weight:650}.children{padding-left:1rem;border-left:2px solid #c6dbce}small{color:#496157}.marks{color:#275c49;margin-left:.5rem}a{color:#1a614d}.covered{background:#e1f0e8}.coverage{font-weight:400;font-size:.83rem;margin-left:.55rem}[hidden]{display:none!important}.question{margin:.25rem 0}input:not([type=checkbox]){font:inherit;width:min(100%,26rem);padding:.4rem;box-sizing:border-box}.graph-scroll{overflow:auto;background:#f7fbf8;border:1px solid #bfd3c7;border-radius:.6rem;margin:1rem 0}.course-map{position:relative;min-width:max-content;padding:1rem}.course-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.map-row{position:relative;display:flex;justify-content:center;gap:1rem;margin-bottom:2rem}.map-node{display:flex;align-items:center;gap:.65rem;width:13rem;min-height:4.5rem;padding:.55rem;border:1px solid #8aac9b;border-left:6px solid #487c64;border-radius:.5rem;background:white;color:inherit;text-align:left;font:inherit;cursor:pointer}.map-node.covered{background:#e1f0e8}.map-name{flex:1;overflow-wrap:anywhere}.map-ring{flex:none;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:conic-gradient(#267b59 var(--earned),#e6bd44 0);font-weight:700;font-size:.74rem}.map-ring span{display:grid;place-items:center;background:white;border-radius:50%;width:2.35rem;height:2.35rem}.map-ring.empty{background:#cfdbd4;color:#50665b}button:focus-visible{outline:2px solid #276951;outline-offset:2px}</style></head>
+<html lang="{{ curriculum.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ curriculum.label }}</title>
+<style>
+:root{color-scheme:light;--page:#f4f6f1;--card:#fff;--canvas:#edf2e9;--ink:#1c3934;--muted:#45625a;--line:#a3b6a6;--accent:#205e4e;--covered:#dfeade;--selected:#eaf5e8;--earned:#24805b;--remaining:#daa128;--empty:#cad6cc;font:16px/1.45 system-ui,sans-serif;background:var(--page);color:var(--ink)}
+:root[data-theme=dark]{color-scheme:dark;--page:#14201f;--card:#202e2d;--canvas:#192725;--ink:#edf5ef;--muted:#bfcec4;--line:#546d62;--accent:#a5e1c6;--covered:#2c4439;--selected:#324d40;--earned:#63c091;--remaining:#e4ab44;--empty:#546d62}
+*{box-sizing:border-box}body{margin:0}main{max-width:1800px;margin:auto;padding:clamp(.75rem,2vw,1.5rem)}header{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1rem}h1{font-size:clamp(1.65rem,3vw,2.5rem);margin:.3rem 0 0}header p{margin:.25rem 0;color:var(--muted)}a{color:var(--accent)}button,input,select{font:inherit;color:inherit}button,input[type=search],select{border:1px solid var(--line);border-radius:.45rem;background:var(--card);padding:.4rem .6rem}button,summary{cursor:pointer}button:hover{background:var(--selected)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}input[type=checkbox]{accent-color:var(--accent)}[hidden]{display:none!important}
+.workspace{display:grid;grid-template-columns:minmax(12rem,15rem) minmax(0,1fr) minmax(13rem,19rem);gap:1rem;align-items:start}.panel,.viewport{border:1px solid var(--line);border-radius:.75rem}.panel{background:var(--card);padding:1rem}.controls{display:grid;gap:.65rem}.controls label:has(select,input[type=search]){display:grid;gap:.25rem}.controls :is(input[type=search],select){width:100%}.controls details{border-top:1px solid var(--line);padding-top:.55rem}.coverage-list{max-height:36vh;overflow:auto;margin:.4rem 0}.coverage-list label{display:flex;gap:.35rem;align-items:start;padding:.15rem}.coverage-list summary{font-weight:650}.coverage-list details{border:0;padding:0}.coverage-list details div{padding-left:.65rem}.zoom{display:flex;gap:.3rem;flex-wrap:wrap}.viewport{min-height:65vh;background:var(--canvas);overflow:auto;max-height:76vh}.map{position:relative;padding:1rem;min-width:16rem}.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.groups{display:grid;gap:1.2rem}.group{position:relative}.group h2{font-size:.9rem;color:var(--muted);margin:0 0 .5rem}.group h2 button{font-weight:700;padding:.2rem .4rem;border-color:transparent;background:transparent}.group h2 button[aria-pressed=true]{border-color:var(--accent)}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--node-width,13rem)),1fr));gap:.75rem}.node{display:flex;align-items:center;justify-content:space-between;gap:.55rem;min-height:6rem;border-inline-start:.65rem solid var(--band,var(--accent));text-align:left;padding:.55rem .65rem;overflow-wrap:anywhere}.node.covered{background:var(--covered)}.node[aria-pressed=true]{background:var(--selected);outline:2px solid var(--accent);outline-offset:-2px}.node-copy{display:grid;gap:.2rem}.node small,#inspector p,#graph-status{color:var(--muted)}.node strong{line-height:1.2}.ring{flex:none;width:3.3rem;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--earned) var(--fraction),var(--remaining) 0);font-size:.73rem;font-weight:700}.ring.empty{background:var(--empty);color:var(--muted)}.ring span{width:77%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--card)}#inspector h2{line-height:1.2;margin:0 0 .65rem;overflow-wrap:anywhere}#inspector ul{padding-inline-start:1.2rem}#inspector li{margin:.3rem 0;overflow-wrap:anywhere}#graph-status{font-size:.86rem;margin:.25rem 0 0}.edge{stroke:var(--muted);opacity:.55;stroke-width:1.5;fill:none}
+@media(max-width:980px){.workspace{grid-template-columns:12rem minmax(0,1fr)}#inspector{grid-column:2}.viewport{min-height:45vh}}@media(max-width:620px){.workspace{grid-template-columns:1fr}#inspector{grid-column:auto}.viewport{min-height:18rem;max-height:60vh}}
+</style>
+</head>
 <body><main>
 {% set nb = curriculum.language == 'nb' %}
-<a href="{{ back }}">← {{ 'Tilbake' if nb else 'Back' }}</a>
+{% macro t(en, no) %}{{ no if nb else en }}{% endmacro %}
+<header><div>
+<a href="{{ back }}">← {{ t('Back to class','Tilbake til klassen') if editor else t('Assessment report','Vurderingsrapport') }}</a>
 <h1>{{ curriculum.label }}</h1>
 {% if curriculum.textbook %}<p>{{ curriculum.textbook }}</p>{% endif %}
-<button id="map-toggle" type="button" aria-expanded="false" aria-controls="course-graph">{{ 'Vis grafisk fagkart' if nb else 'Show graphical course tree' }}</button>
-<div id="course-graph" class="graph-scroll" hidden><div class="course-map"><svg aria-hidden="true"></svg></div></div>
-{% macro branches(nodes) %}
-{% for node in nodes %}
-{% set marks = evidence.get(node.id) %}
-<details id="topic-{{ node.id }}" data-node="{{ node.id }}" data-parent="{{ node.parent or '' }}"
- data-prerequisites="{{ node.prerequisites|tojson|forceescape }}"
- data-earned="{{ marks.score if marks else 0 }}" data-maximum="{{ marks.maximum if marks else 0 }}"
- data-covered="{{ 'yes' if node.id in covered else 'no' }}"{% if node.id in covered %} class="covered"{% endif %}>
-<summary><span class="topic-name">{{ node.code }} {{ node.label }}</span>{% if marks and marks.maximum %}<span class="marks">{{ '%g'|format(marks.score) }}/{{ '%g'|format(marks.maximum) }}</span>{% endif %}{% if node.id in covered %}<span class="coverage">{{ 'Gjennomgått i timen' if nb else 'Covered in class' }}</span>{% endif %}</summary>
-{% if editor %}<label><input type="checkbox" name="covered" value="{{ node.id }}"{% if node.id in covered %} checked{% endif %}> {{ 'Gjennomgått i timen' if nb else 'Covered in class' }}</label>{% endif %}
-{% if node.reference %}<p><small>{{ node.reference }}</small></p>{% endif %}
-{% if node.book_reference %}<p><small>{{ node.book_reference }}</small></p>{% endif %}
-{% if node.prerequisites %}<p>{{ 'Forkunnskaper' if nb else 'Prerequisites' }}{% for prerequisite in node.prerequisites %} · <a href="#topic-{{ prerequisite }}">{{ node_labels.get(prerequisite, prerequisite) }}</a>{% endfor %}</p>{% endif %}
-{% for question in questions.get(node.id, []) %}<p class="question">{{ question.assessment }} · {{ question.number }} · {{ '%g'|format(question.score) }}/{{ '%g'|format(question.maximum) }}</p>{% endfor %}
-{% if node.children %}<div class="children">{{ branches(node.children) }}</div>{% endif %}
-</details>{% endfor %}
+</div><button id="theme" type="button" aria-pressed="false">{{ t('Dark mode','Mørk modus') }}</button></header>
+{% macro branches(items) %}
+{% for node in items %}
+{% if node.children %}<details><summary>{{ node.label }}</summary><div>{% endif %}
+<label><input type="checkbox" name="covered" value="{{ node.id }}"{% if node.id in covered %} checked{% endif %}> {{ node.label if not node.code else node.code ~ ' · ' ~ node.label }}</label>
+{% if node.children %}{{ branches(node.children) }}</div></details>{% endif %}
+{% endfor %}
 {% endmacro %}
-{% if editor %}
-{% if saved %}<p role="status">{{ 'Lagret.' if nb else 'Saved.' }}</p>{% endif %}
-<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ version }}">
-<button>{{ 'Lagre gjennomgåtte emner' if nb else 'Save covered topics' }}</button>
-{{ branches(nodes) }}
-</form>
-{% else %}
-<label><input type="checkbox" id="covered-only"> {{ 'Vis bare gjennomgåtte emner' if nb else 'Show only covered topics' }}</label>
-{{ branches(nodes) }}
+<div class="workspace">
+<aside class="panel controls" aria-label="{{ t('Map controls','Innstillinger for fagkartet') }}">
+<label>{{ t('Find a topic','Finn et emne') }}<input id="search" type="search"></label>
+<label>{{ t('Main topic','Hovedemne') }}<select id="group"><option value="">{{ t('All topics','Alle emner') }}</option>{% for node in nodes %}<option value="{{ node.id }}">{{ node.label }}</option>{% endfor %}</select></label>
+<label><input type="checkbox" id="connections"> {{ t('Show connections','Vis forbindelser') }}</label>
+<label><input type="checkbox" id="covered-only"> {{ t('Hide topics not covered in class','Skjul emner som ikke er gjennomgått') }}</label>
+{% if not editor %}
+<label><input type="checkbox" id="assessed-only"> {{ t('Hide unassessed topics','Skjul emner uten poeng') }}</label>
+<label><input type="checkbox" id="marks" checked> {{ t('Show assessment marks','Vis vurderingspoeng') }}</label>
 {% endif %}
-</main><script>
-function revealTopic() {
- const node = document.getElementById(location.hash.slice(1));
- if (!node) return;
- for (let item = node; item; item = item.parentElement) {
-  if (item.tagName === 'DETAILS') item.open = true;
- }
- node.scrollIntoView({block:'nearest'});
+<div class="zoom"><button type="button" id="smaller" aria-label="{{ t('Smaller cards','Mindre kort') }}">−</button><button type="button" id="larger" aria-label="{{ t('Larger cards','Større kort') }}">+</button><button type="button" id="fit">{{ t('Fit map','Tilpass kartet') }}</button></div>
+<button type="button" id="clear">{{ t('Clear selection','Fjern valg') }}</button>
+<p id="graph-status" role="status"></p>
+{% if editor %}
+<details><summary>{{ t('Classroom coverage','Gjennomgåtte emner') }}</summary>
+<form id="coverage-form" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ version }}">
+<div class="coverage-list">{{ branches(nodes) }}</div>
+<button>{{ t('Save covered topics','Lagre gjennomgåtte emner') }}</button>
+</form>
+</details>
+{% if saved %}<p role="status">{{ t('Coverage saved.','Gjennomgåtte emner er lagret.') }}</p>{% endif %}
+{% endif %}
+</aside>
+<section class="viewport" id="course-graph" aria-label="{{ t('Graphical course tree','Grafisk fagkart') }}">
+<div class="map"><svg aria-hidden="true"></svg><div class="groups"></div></div>
+<noscript>{{ t('Enable JavaScript to use the course tree.','Aktiver JavaScript for å bruke fagkartet.') }}</noscript>
+</section>
+<aside class="panel" id="inspector" aria-live="polite"></aside>
+</div>
+</main>
+<script>
+const nodes = {{ nodes|tojson }};
+const evidence = new Map(Object.entries({{ evidence|tojson }}));
+const questions = new Map(Object.entries({{ questions|tojson }}));
+const covered = new Set({{ covered|tojson }});
+const nb = document.documentElement.lang === 'nb';
+const editor = {{ (editor|default(false))|tojson }};
+const tr = (en, no) => nb ? no : en;
+const byId = id => document.getElementById(id);
+const map = document.querySelector('.map');
+const groups = map.querySelector('.groups');
+const edges = map.querySelector('svg');
+const inspector = byId('inspector');
+const number = new Intl.NumberFormat(nb ? 'nb-NO' : 'en', {maximumFractionDigits: 8});
+const colors = ['#286b87','#587639','#884e83','#a35038','#317b71','#6f5b9e'];
+const cards = new Map();
+const headings = new Map();
+const referenced = new Set();
+const index = new Map();
+let selected = '';
+let width = 13;
+
+function register(node, root) {
+ index.set(node.id, {node, root});
+ for (const id of node.prerequisites) referenced.add(id);
+ for (const child of node.children) register(child, root);
 }
-const toggle = document.getElementById('covered-only');
-function applyCoverage() {
- for (const topic of document.querySelectorAll('[data-covered]')) {
-  topic.hidden = toggle.checked && topic.dataset.covered !== 'yes' && !topic.querySelector('[data-covered="yes"]');
- }
+for (const root of nodes) register(root, root.id);
+
+function el(tag, text, className) {
+ const element = document.createElement(tag);
+ if (text) element.textContent = text;
+ if (className) element.className = className;
+ return element;
 }
-const mapToggle = document.getElementById('map-toggle');
-const graph = document.getElementById('course-graph');
-const map = graph.querySelector('.course-map');
-const svg = map.querySelector('svg');
-function drawMap() {
- if (graph.hidden) return;
- map.querySelectorAll('.map-row').forEach(row => row.remove());
- svg.replaceChildren();
- const topics = Array.from(document.querySelectorAll('details[data-node]')).filter(node => !node.hidden);
- const levels = new Map();
- const cards = new Map();
- const rows = [];
- for (const topic of topics) {
-  const {node, parent, earned, maximum, covered} = topic.dataset;
-  const level = levels.has(parent) ? levels.get(parent) + 1 : 0;
-  levels.set(node, level);
-  if (!rows[level]) {
-   rows[level] = document.createElement('div');
-   rows[level].className = 'map-row';
-   map.append(rows[level]);
-  }
-  const card = document.createElement('button');
-  card.type = 'button';
-  card.className = 'map-node' + (covered === 'yes' ? ' covered' : '');
-  const label = document.createElement('span');
-  label.className = 'map-name';
-  label.textContent = topic.querySelector('.topic-name').textContent.trim();
-  card.append(label);
-  {% if not editor %}
-  const ring = document.createElement('span');
-  ring.className = 'map-ring' + (Number(maximum) ? '' : ' empty');
-  ring.style.setProperty('--earned', (Number(maximum) ? Number(earned)/Number(maximum)*100 : 0) + '%');
-  const mark = document.createElement('span');
-  mark.textContent = Number(earned) + '/' + Number(maximum);
-  ring.append(mark);
-  card.append(ring);
-  {% endif %}
-  card.addEventListener('click', () => {
-   if (location.hash === '#topic-' + node) revealTopic();
-   else location.hash = 'topic-' + node;
+
+function clickableTopic(id) {
+ const target = index.get(id);
+ if (!target) return el('span', id);
+ const button = el('button', target.node.label);
+ button.type = 'button';
+ button.addEventListener('click', () => {
+  if (!cards.has(id) && !headings.has(id)) {
+   byId('group').value = target.root;
+   byId('search').value = '';
+   byId('covered-only').checked = false;
+   if (byId('assessed-only')) byId('assessed-only').checked = false;
+   selected = id;
+   render();
+  } else select(id);
+  const control = cards.get(id) || headings.get(id);
+  control?.scrollIntoView({block:'nearest'});
+  control?.focus({preventScroll:true});
+ });
+ return button;
+}
+
+function scoreText(score, maximum) {
+ return number.format(score) + '/' + number.format(maximum);
+}
+
+function select(id) {
+ selected = id;
+ for (const [key, card] of [...cards, ...headings]) card.setAttribute('aria-pressed', String(key === id));
+ showDetails();
+ drawEdges();
+}
+
+function showDetails() {
+ inspector.replaceChildren();
+ const node = index.get(selected)?.node;
+ if (!node) {
+  inspector.append(el('p', tr('Select a topic to see its details.','Velg et emne for å se detaljer.')));
+  return;
+ }
+ inspector.append(el('h2', node.code ? node.code + ' · ' + node.label : node.label));
+ const marks = evidence.get(node.id);
+ if (!editor) {
+  inspector.append(el('p', marks?.maximum ? scoreText(marks.score, marks.maximum) + tr(' marks',' poeng')
+    : tr('No graded evidence','Ingen registrerte poeng')));
+ }
+ if (editor) {
+  const label = el('label');
+  const check = el('input');
+  check.type = 'checkbox';
+  check.checked = covered.has(node.id);
+  check.addEventListener('change', () => {
+   const field = [...byId('coverage-form').elements].find(field => field.name === 'covered' && field.value === node.id);
+   field.checked = check.checked;
+   updateCoverage(field);
+   inspector.querySelector('input')?.focus({preventScroll:true});
   });
-  cards.set(node, card);
-  rows[level].append(card);
+  label.append(check, ' ' + tr('Covered in class','Gjennomgått i timen'));
+  inspector.append(label);
+  inspector.append(el('p', tr('Save changes under Classroom coverage.','Lagre endringene under Gjennomgåtte emner.')));
+ } else if (covered.has(node.id)) inspector.append(el('p', tr('Covered in class','Gjennomgått i timen')));
+ for (const reference of [node.reference, node.book_reference]) {
+  if (reference) inspector.append(el('p', reference));
  }
+ for (const [label, ids] of [[tr('Prerequisites','Forkunnskaper'), node.prerequisites],
+                             [tr('Subtopics','Underemner'), node.children.map(child => child.id)]]) {
+  if (!ids.length) continue;
+  inspector.append(el('h3', label));
+  const list = el('ul');
+  for (const id of ids) {
+   const item = el('li');
+   item.append(clickableTopic(id));
+   list.append(item);
+  }
+  inspector.append(list);
+ }
+ const assessments = new Map();
+ for (const result of questions.get(node.id) || []) {
+  if (!assessments.has(result.assessment)) assessments.set(result.assessment, []);
+  assessments.get(result.assessment).push(result);
+ }
+ for (const [title, results] of assessments) {
+  inspector.append(el('h3', title));
+  const list = el('ul');
+  for (const result of results) list.append(el('li', tr('Question ','Oppgave ') + result.number + ' · ' + scoreText(result.score, result.maximum)));
+  inspector.append(list);
+ }
+}
+
+function updateCoverage(field) {
+ if (field.checked) covered.add(field.value);
+ else covered.delete(field.value);
+ render();
+}
+
+function drawEdges() {
+ edges.replaceChildren();
+ if (!byId('connections').checked) return;
  const origin = map.getBoundingClientRect();
- for (const topic of topics) {
-  const to = cards.get(topic.dataset.node).getBoundingClientRect();
-  const parents = new Set([topic.dataset.parent, ...JSON.parse(topic.dataset.prerequisites)]);
-  for (const id of parents) {
-   if (!cards.has(id)) continue;
-   const from = cards.get(id).getBoundingClientRect();
-   const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-   const coordinates = {x1:from.left+from.width/2-origin.left, y1:from.bottom-origin.top,
-                        x2:to.left+to.width/2-origin.left, y2:to.top-origin.top};
-   for (const [key,value] of Object.entries(coordinates)) line.setAttribute(key,value);
-   line.setAttribute('stroke', id === topic.dataset.parent ? '#6a9681' : '#ae721c');
-   if (id !== topic.dataset.parent) line.setAttribute('stroke-dasharray','4 3');
-   svg.append(line);
+ for (const [id, card] of cards) {
+  const references = index.get(id).node.prerequisites;
+  for (const prerequisite of references) {
+   if (!cards.has(prerequisite) || (selected && ![id, prerequisite].includes(selected))) continue;
+   const from = cards.get(prerequisite).getBoundingClientRect();
+   const to = card.getBoundingClientRect();
+   const sideBySide = Math.abs(from.top - to.top) < 5;
+   const rightward = from.left < to.left;
+   const downward = from.top < to.top;
+   const x1 = (sideBySide ? (rightward ? from.right : from.left) : from.left + from.width / 2) - origin.left;
+   const x2 = (sideBySide ? (rightward ? to.left : to.right) : to.left + to.width / 2) - origin.left;
+   const y1 = (sideBySide ? from.top + from.height / 2 : downward ? from.bottom : from.top) - origin.top;
+   const y2 = (sideBySide ? to.top + to.height / 2 : downward ? to.top : to.bottom) - origin.top;
+   const middle = (y1 + y2) / 2;
+   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+   path.setAttribute('class','edge');
+   path.setAttribute('d', sideBySide ? `M ${x1} ${y1} L ${x2} ${y2}` :
+    `M ${x1} ${y1} C ${x1} ${middle}, ${x2} ${middle}, ${x2} ${y2}`);
+   edges.append(path);
   }
  }
 }
-mapToggle.addEventListener('click', () => {
- graph.hidden = !graph.hidden;
- mapToggle.setAttribute('aria-expanded', String(!graph.hidden));
- mapToggle.textContent = graph.hidden
-  ? {{ ('Vis grafisk fagkart' if nb else 'Show graphical course tree')|tojson }}
-  : {{ ('Skjul grafisk fagkart' if nb else 'Hide graphical course tree')|tojson }};
- drawMap();
+
+function render() {
+ const query = byId('search').value.trim().toLocaleLowerCase();
+ const rootFilter = byId('group').value;
+ const coveredOnly = byId('covered-only').checked;
+ const assessedOnly = byId('assessed-only')?.checked;
+ const showMarks = byId('marks')?.checked;
+ cards.clear();
+ headings.clear();
+ groups.replaceChildren();
+ nodes.forEach((root, i) => {
+  if (rootFilter && root.id !== rootFilter) return;
+  const section = el('section', '', 'group');
+  if (root.children.length) {
+   const title = el('h2');
+   const button = el('button', root.label);
+   button.type = 'button';
+   button.setAttribute('aria-pressed', String(root.id === selected));
+   button.addEventListener('click', () => select(root.id));
+   headings.set(root.id, button);
+   title.append(button);
+   section.append(title);
+  }
+  const row = el('div', '', 'cards');
+  for (const {node, root: rootId} of index.values()) {
+   if (rootId !== root.id || (node === root && root.children.length &&
+        !referenced.has(node.id) && !node.prerequisites.length && !questions.get(node.id)?.length)) continue;
+   if (query && ![root.label, node.label, node.code].some(value => value.toLocaleLowerCase().includes(query))) continue;
+   if (coveredOnly && !covered.has(node.id)) continue;
+   const marks = evidence.get(node.id);
+   if (assessedOnly && !marks?.maximum) continue;
+   const card = el('button', '', covered.has(node.id) ? 'node covered' : 'node');
+   card.type = 'button';
+   card.setAttribute('aria-pressed', String(selected === node.id));
+   card.style.setProperty('--band', colors[i % colors.length]);
+   const copy = el('span', '', 'node-copy');
+   if (node.code) copy.append(el('small',node.code));
+   copy.append(el('strong',node.label));
+   if (covered.has(node.id)) copy.append(el('small',tr('Covered in class','Gjennomgått i timen')));
+   if (showMarks && !marks?.maximum) copy.append(el('small',tr('No graded evidence','Ingen registrerte poeng')));
+   card.append(copy);
+   if (showMarks) {
+    const ring = el('span','',marks?.maximum ? 'ring' : 'ring empty');
+    ring.style.setProperty('--fraction', (marks?.maximum ? marks.score / marks.maximum * 100 : 0) + '%');
+    ring.append(el('span',scoreText(marks?.score || 0, marks?.maximum || 0)));
+    card.append(ring);
+   }
+   card.addEventListener('click', () => select(node.id));
+   cards.set(node.id, card);
+   row.append(card);
+  }
+  if (row.children.length) {
+   section.append(row);
+   groups.append(section);
+  } else headings.delete(root.id);
+ });
+ if (!cards.has(selected) && !headings.has(selected)) selected = '';
+ byId('graph-status').textContent = cards.size
+  ? number.format(cards.size) + tr(' topics shown',' emner vises')
+  : tr('No topics match these filters.','Ingen emner passer til filtrene.');
+ showDetails();
+ drawEdges();
+}
+
+function setWidth(value) {
+ width = Math.min(24, Math.max(9, value));
+ map.style.setProperty('--node-width', width + 'rem');
+ drawEdges();
+}
+
+byId('search').addEventListener('input', render);
+for (const id of ['group','covered-only','assessed-only','marks']) byId(id)?.addEventListener('change', render);
+byId('connections').addEventListener('change', drawEdges);
+byId('clear').addEventListener('click', () => select(''));
+byId('smaller').addEventListener('click', () => setWidth(width - 2));
+byId('larger').addEventListener('click', () => setWidth(width + 2));
+byId('fit').addEventListener('click', () => {
+ setWidth(13);
+ byId('course-graph').scrollTo(0, 0);
 });
-addEventListener('resize', drawMap);
-toggle?.addEventListener('change', () => { applyCoverage(); drawMap(); });
-addEventListener('hashchange',revealTopic);
-revealTopic();
-</script></body></html>
+byId('coverage-form')?.addEventListener('change', event => updateCoverage(event.target));
+const theme = byId('theme');
+function applyTheme(dark) {
+ document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+ theme.setAttribute('aria-pressed', String(dark));
+ theme.textContent = dark ? tr('Light mode','Lys modus') : tr('Dark mode','Mørk modus');
+}
+try { applyTheme(localStorage.getItem('genarbor-map-theme') === 'dark'); } catch {}
+theme.addEventListener('click', () => {
+ const dark = theme.getAttribute('aria-pressed') !== 'true';
+ applyTheme(dark);
+ try { localStorage.setItem('genarbor-map-theme', dark ? 'dark' : 'light'); } catch {}
+});
+new ResizeObserver(drawEdges).observe(map);
+render();
+</script></body>
+</html>

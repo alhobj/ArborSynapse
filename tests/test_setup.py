@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -81,9 +82,12 @@ class CourseSetupTest(unittest.TestCase):
             trees = sorted((folder / 'exports').rglob('course-tree.html'))
             self.assertEqual(len(trees), 2)
             self.assertIn('Gjennomgått i timen', trees[0].read_text(encoding='utf-8'))
-            self.assertIn('2/3', trees[0].read_text(encoding='utf-8'))
-            self.assertIn('0/3', trees[1].read_text(encoding='utf-8'))
-            self.assertNotIn('2/3', trees[1].read_text(encoding='utf-8'))
+            for path, expected in zip(trees, (2, 0)):
+                html = path.read_text(encoding='utf-8')
+                scores = json.loads(re.search(r'const evidence = new Map\(Object.entries\((.*)\)\);', html)[1])
+                self.assertEqual(scores['critical']['score'], expected)
+                self.assertEqual(scores['critical']['maximum'], 3)
+                self.assertIn('Vurderingsrapport', html)
             report = next(trees[0].parent.glob('Elev A*.html')).read_text(encoding='utf-8')
             self.assertIn('God kildekritikk', report)
             self.assertIn('Høy', report)
@@ -91,7 +95,7 @@ class CourseSetupTest(unittest.TestCase):
             self.assertNotIn('God kildekritikk', other)
             self.assertIn('Ferdigheter', report)
             self.assertIn('Vurderingshistorikk', report)
-            self.assertIn('Vis grafisk fagkart', trees[0].read_text(encoding='utf-8'))
+            self.assertIn('Grafisk fagkart', trees[0].read_text(encoding='utf-8'))
             self.assertIn('Kildekritikk og tolkning', report)
             self.assertIn('Forslag til karakter 5', report)
             path = created.location + '/import'
