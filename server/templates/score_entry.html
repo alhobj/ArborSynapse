@@ -33,6 +33,7 @@
 (() => {
   const table = document.querySelector('#score-grid');
   const message = document.querySelector('#grid-message');
+  const tr = (en, nb) => document.documentElement.lang === 'nb' ? nb : en;
   const normalize = value => value.trim().replace(/\s+/g, ' ').toLowerCase();
   const question = value => normalize(value).replace(/[\s*().]/g, '');
   document.querySelector('#apply-sheet')?.addEventListener('click', () => {
@@ -45,31 +46,31 @@
         let label = question(headers[i + 1] || '');
         if (/^[a-z]$/.test(label)) label = lastNumber + label;
         lastNumber = (label.match(/^\d+/) || [''])[0];
-        if (!label || label !== question(cell.dataset.question)) throw Error('Check the question heading in Excel column ' + (i + 2) + '.');
+        if (!label || label !== question(cell.dataset.question)) throw Error(tr('Check the question heading in Excel column ', 'Kontroller oppgaveoverskriften i Excel-kolonne ') + (i + 2) + '.');
       }
       const maximums = lines.shift();
-      if (!maximums || normalize(maximums[0]) !== 'marks') throw Error('Include the Marks row immediately below the question headings.');
+      if (!maximums || normalize(maximums[0]) !== 'marks') throw Error(tr('Include the Marks row immediately below the question headings.', 'Ta med raden Marks rett under oppgaveoverskriftene.'));
       const roster = [...table.tBodies[0].rows];
       const absence = headers.findIndex(h => normalize(h) === 'x for absence');
       const edits = [], seen = new Set();
       for (const cells of lines.filter(row => row.some(v => v.trim()))) {
         const name = normalize(cells[0]);
         const matches = roster.filter(row => normalize(row.dataset.name) === name);
-        if (!name || matches.length !== 1 || seen.has(name)) throw Error('Check the participant name or duplicate row: ' + cells[0]);
+        if (!name || matches.length !== 1 || seen.has(name)) throw Error(tr('Check the participant name or duplicate row: ', 'Kontroller elevnavnet og se etter duplikater. Elev ') + cells[0]);
         seen.add(name);
         const inputs = [...matches[0].querySelectorAll('input[data-max]')];
         for (const [i,input] of inputs.entries()) {
-          if (Number((maximums[i+1] || '').replace(',', '.')) !== Number(input.dataset.max)) throw Error('Maximum marks differ for question ' + questions[i].dataset.question);
+          if (Number((maximums[i+1] || '').replace(',', '.')) !== Number(input.dataset.max)) throw Error(tr('Maximum marks differ for question ', 'Makspoengene er ulike for oppgave ') + questions[i].dataset.question);
           const absent = absence >= 0 && normalize(cells[absence] || '') === 'x';
           const value = absent ? 'A' : (cells[i+1] || '').trim();
-          if (ScoreGrid.parse(value, Number(input.dataset.max)).error) throw Error('Invalid mark for ' + cells[0] + ', question ' + questions[i].dataset.question);
+          if (ScoreGrid.parse(value, Number(input.dataset.max)).error) throw Error(tr('Invalid mark for ', 'Ugyldig poengverdi for ') + cells[0] + tr(', question ', ', oppgave ') + questions[i].dataset.question);
           edits.push([input,value]);
         }
       }
-      if (!edits.length) throw Error('Include at least one student row.');
+      if (!edits.length) throw Error(tr('Include at least one student row.', 'Ta med minst én elevrad.'));
       for (const [input,value] of edits) input.value = value;
       edits[0][0].dispatchEvent(new Event('input', {bubbles:true}));
-      message.textContent = 'Applied ' + seen.size + ' student rows. Review and save scores.';
+      message.textContent = tr('Applied ', 'Overførte ') + seen.size + tr(' student rows. Review and save scores.', ' elevrader. Kontroller og lagre resultatene.');
     } catch (error) { message.textContent = error.message; }
   });
 })();</script>{% endblock %}

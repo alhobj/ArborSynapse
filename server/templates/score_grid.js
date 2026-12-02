@@ -15,18 +15,18 @@ const ScoreGrid = (() => {
     if (!Number.isFinite(score) || score < 0 || score > maximum) return {error: nb ? `Skriv 0–${maximum}, eller A, E, M, P.` : `Enter 0–${maximum}, or A, E, M, P.`};
     return {status: 'graded', score};
   }
-  function paste(text, rows, columns, startRow, startCol) {
+  function paste(text, rows, columns, startRow, startCol, nb = false) {
     let lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
     if (lines.length > 1 && lines.at(-1) === '') lines.pop(); // Excel's trailing line terminator is not an extra student.
     const block = lines.map(line => line.split('\t'));
-    if (!block.length || !block[0].length || block.some(row => row.length !== block[0].length)) throw Error('Paste a rectangular block with the same number of columns in every row.');
-    if (startRow + block.length > rows || startCol + block[0].length > columns) throw Error('The pasted block extends beyond the grid. No cells were changed.');
+    if (!block.length || !block[0].length || block.some(row => row.length !== block[0].length)) throw Error(nb ? 'Lim inn et rektangulært område med like mange kolonner på hver rad.' : 'Paste a rectangular block with the same number of columns in every row.');
+    if (startRow + block.length > rows || startCol + block[0].length > columns) throw Error(nb ? 'Det innlimte området går utenfor tabellen. Ingen celler ble endret.' : 'The pasted block extends beyond the grid. No cells were changed.');
     return block;
   }
-  function parseConfidence(value) {
+  function parseConfidence(value, nb = false) {
     const raw = String(value).trim();
     if (raw === '') return {rating: null};
-    return /^[1-5]$/.test(raw) ? {rating: Number(raw)} : {error: 'Enter a whole number from 1 to 5, or blank for Not recorded.'};
+    return /^[1-5]$/.test(raw) ? {rating: Number(raw)} : {error: nb ? 'Skriv et heltall fra 1 til 5, eller la feltet stå tomt.' : 'Enter a whole number from 1 to 5, or blank for Not recorded.'};
   }
   return {parse, paste, parseConfidence};
 })();
@@ -43,7 +43,7 @@ if (typeof document !== 'undefined') (() => {
   const nb = document.documentElement.lang === 'nb';
   const tr = (en, no) => nb ? no : en;
   function validate(input) {
-    const result = input.dataset.confidence ? ScoreGrid.parseConfidence(input.value) : ScoreGrid.parse(input.value, Number(input.dataset.max), input.dataset.mode, nb);
+    const result = input.dataset.confidence ? ScoreGrid.parseConfidence(input.value, nb) : ScoreGrid.parse(input.value, Number(input.dataset.max), input.dataset.mode, nb);
     input.setAttribute('aria-invalid', result.error ? 'true' : 'false');
     document.getElementById(input.getAttribute('aria-describedby')).textContent = result.error ? `${input.getAttribute('aria-label')}: ${result.error}` : '';
     return result;
@@ -130,7 +130,7 @@ if (typeof document !== 'undefined') (() => {
     e.preventDefault();
     const r = Number(e.target.dataset.row), c = Number(e.target.dataset.col);
     try {
-      const block = ScoreGrid.paste(e.clipboardData.getData('text/plain'), rows.length, rows[0].length, r, c);
+      const block = ScoreGrid.paste(e.clipboardData.getData('text/plain'), rows.length, rows[0].length, r, c, nb);
       for (let dr = 0; dr < block.length; dr++) for (let dc = 0; dc < block[dr].length; dc++) {
         rows[r + dr][c + dc].value = block[dr][dc].trim(); validate(rows[r + dr][c + dc]);
       }
@@ -151,7 +151,7 @@ if (typeof document !== 'undefined') (() => {
   });
   form.addEventListener('submit', e => {
     const invalid = rows.flat().filter(input => validate(input).error);
-    if (invalid.length) { e.preventDefault(); invalid[0].focus(); message.textContent = `${invalid[0].getAttribute('aria-label')}: correct the highlighted entry before saving.`; return; }
+    if (invalid.length) { e.preventDefault(); invalid[0].focus(); message.textContent = tr('Correct the highlighted entry before saving.', 'Rett den markerte cellen før du lagrer.'); return; }
     document.querySelector('#payload').value = JSON.stringify(scoreRows.map(row => row.map(input => input.value)));
     document.querySelector('#student-order').value = JSON.stringify([...body.rows].map(row => row.dataset.studentId));
     dirty = false;
