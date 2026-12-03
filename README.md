@@ -34,7 +34,7 @@ Velg et publisert fagtre fra AI Skill Trees i fagoppsettet. Appen henter katalog
 
 1. Velg **Importer vurdering** i klassen. Kopier prompten til KI-verktøyet sammen med oppgavene. Lim inn svaret i programmet og kontroller forslagene til emner og klassifiseringer.
 2. Velg **poeng**, **lav/middels/høy** eller **teksttilbakemelding** per oppgave. Registrer resultatene i programmet.
-3. Merk emnene dere har gått gjennom i fagtreet. Velg **Vis elevresultater** for å se klassens samlede poeng per emne. Gå tilbake til klassen og trykk **Generer elevrapporter**. Du finner én mappe per elev i `output/`, med vurderingsrapport og fagtre som kan åpnes uten nett.
+3. Merk emnene dere har gått gjennom i fagtreet. Velg **Vis elevresultater** for å se klassens samlede poeng per emne. Åpne **Klasseoversikt** og trykk **Generer elevrapporter**. Du finner én mappe per elev i `output/`, med vurderingsrapport og fagtre som kan åpnes uten nett.
 
 Send læreplan og oppgaver til KI-verktøyet. Hold elevnavn, elevbesvarelser og resultater utenfor KI-samtalen. Klassedata lagres lokalt i `data/`.
 

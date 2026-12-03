@@ -32,7 +32,12 @@ class CourseSetupTest(unittest.TestCase):
                 self.assertEqual(client.post('/setup', data=dict(fields, tree='outside')).status_code, 400)
                 imported_tree = client.post('/setup', data=fields)
                 self.assertEqual(imported_tree.status_code, 303)
-                self.assertIn('Kritisk vurdering', client.get(imported_tree.location + '/course-tree').text)
+                from urllib.parse import parse_qs, urlsplit
+                target = parse_qs(urlsplit(imported_tree.location).query)
+                self.assertEqual(target['section'], ['home'])
+                key = target['class_key'][0]
+                self.assertEqual(client.get(imported_tree.location).status_code, 200)
+                self.assertIn('Kritisk vurdering', client.get(f'/classes/{key}/course-tree').text)
             raw = dict(schema='genarbor-course-v1',
                        nodes=[dict(id='sources', title='Kilder'),
                               dict(id='critical', parent='sources', title='Kildekritikk', code='K1.1')],

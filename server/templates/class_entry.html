@@ -1,20 +1,11 @@
 {% extends 'entry_base.html' %}
 {% block body %}<h1>{{ doc.name }}</h1>
-{% set assessment_section = teacher_section == 'assessments' %}
 {% if doc.profile.curriculum and doc.profile.curriculum.id == 'custom-course' %}
 <div class="actions">
   <a class="button-link" href="{{ url_for('entry.course_settings', key=doc.id) }}">{{ tr('Course settings', 'Faginnstillinger') }}</a>
-  {% if not assessment_section %}<a href="{{ url_for('entry.course_tree', key=doc.id) }}">{{ tr('Open course tree', 'Åpne fagtre') }}</a>{% endif %}
 </div>
 {% endif %}
 {% set curriculum_id = (doc.profile.curriculum or {}).get('id') %}
-{% if not assessment_section and curriculum_id in ('chemistry-2025', 'math-ai-sl-2021', 'custom-course') %}
-<form method="post" action="{{ url_for('generate', class_key=doc.id) }}">
-  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-  <button>{{ tr('Generate student dashboards', 'Generer elevrapporter') }}</button>
-  <p>{{ tr('Each student folder includes assessments, results and a course tree.', 'Hver elevmappe inneholder vurderinger, resultater og et fagtre.') }}</p>
-</form>
-{% endif %}
 {% if curriculum_id == 'chemistry-2025' %}
 <p><a class="button-link" href="{{ url_for('tree_export.page', key=doc.id) }}">{{ tr("Review Chemistree question mappings", "Kontroller oppgavenes koblinger til Chemistree") }}</a></p>
 {% endif %}
@@ -90,17 +81,6 @@
   syncCoverage();
 }
 </script>
-{% endif %}
-{% if not assessment_section %}
-<form method="post" action="{{ url_for('portability.class_student_package', key=doc.id) }}">
-  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-  <label for="class-package-student">Student report for {{ doc.name }}</label>
-  <select id="class-package-student" name="student" required>
-    <option value="">{{ tr('Choose a student', 'Velg en elev') }}</option>
-    {% for student in doc.students %}<option value="{{ student.id }}">{{ student.name }}</option>{% endfor %}
-  </select>
-  <button>{{ tr('Download private report ZIP', 'Last ned privat rapport som ZIP') }}</button>
-</form>
 {% endif %}
 {% if teacher_section == 'classes' or error %}{% include 'student_roster.html' %}{% endif %}
 {% if draft_message %}<p class="notice" role="status">{{ draft_message }}</p>{% endif %}

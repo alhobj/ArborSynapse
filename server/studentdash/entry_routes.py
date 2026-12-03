@@ -132,8 +132,11 @@ def register_entry_routes(app, base_config):
                 if scale not in {'0', '6', '7'}:
                     raise EntryError('Velg en gyldig karakterskala.')
                 profile['grade_scale'] = int(scale)
+                first_class = not store.list()
                 doc = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
                 session['entered_class'] = doc['id']
+                if first_class:
+                    return redirect(url_for('index', class_key=doc['id'], section='home'), code=303)
                 return redirect(url_for('entry.class_page', key=doc['id']), code=303)
         except OSError:
             error = 'Kunne ikke hente data fra AI Skill Trees. Prøv igjen.'
@@ -158,8 +161,11 @@ def register_entry_routes(app, base_config):
                     if values['grade_scale'] not in {'0', '6', '7'}:
                         raise EntryError('Choose a supported grading scale.')
                     profile['grade_scale'] = int(values['grade_scale'])
+                    first_class = not store.list()
                     doc = store.create(values['name'], values['roster'], profile)
                     session['entered_class'] = doc['id']
+                    if first_class:
+                        return redirect(url_for('index', class_key=doc['id'], section='home'), code=303)
                     return redirect(url_for('entry.class_page', key=doc['id']), code=303)
             except (ValueError, EntryError) as exc:
                 error = str(exc)
