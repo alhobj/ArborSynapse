@@ -1,8 +1,14 @@
 {% extends 'entry_base.html' %}
 {% block body %}<h1>{{ doc.name }}</h1>
-{% if doc.profile.curriculum and doc.profile.curriculum.id == "custom-course" %}<p><a href="{{ url_for('entry.course_settings', key=doc.id) }}">{{ tr('Course settings', 'Faginnstillinger') }}</a></p><p><a href="{{ url_for('entry.course_tree', key=doc.id) }}">{{ "Åpne fagtre" if doc.profile.curriculum.language == "nb" else "Open course tree" }}</a></p>{% endif %}
+{% set assessment_section = teacher_section == 'assessments' %}
+{% if doc.profile.curriculum and doc.profile.curriculum.id == 'custom-course' %}
+<div class="actions">
+  <a class="button-link" href="{{ url_for('entry.course_settings', key=doc.id) }}">{{ tr('Course settings', 'Faginnstillinger') }}</a>
+  {% if not assessment_section %}<a href="{{ url_for('entry.course_tree', key=doc.id) }}">{{ tr('Open course tree', 'Åpne fagtre') }}</a>{% endif %}
+</div>
+{% endif %}
 {% set curriculum_id = (doc.profile.curriculum or {}).get('id') %}
-{% if curriculum_id in ('chemistry-2025', 'math-ai-sl-2021', 'custom-course') %}
+{% if not assessment_section and curriculum_id in ('chemistry-2025', 'math-ai-sl-2021', 'custom-course') %}
 <form method="post" action="{{ url_for('generate', class_key=doc.id) }}">
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
   <button>{{ tr('Generate student dashboards', 'Generer elevrapporter') }}</button>
@@ -85,6 +91,7 @@
 }
 </script>
 {% endif %}
+{% if not assessment_section %}
 <form method="post" action="{{ url_for('portability.class_student_package', key=doc.id) }}">
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
   <label for="class-package-student">Student report for {{ doc.name }}</label>
@@ -94,6 +101,7 @@
   </select>
   <button>{{ tr('Download private report ZIP', 'Last ned privat rapport som ZIP') }}</button>
 </form>
+{% endif %}
 {% if teacher_section == 'classes' or error %}{% include 'student_roster.html' %}{% endif %}
 {% if draft_message %}<p class="notice" role="status">{{ draft_message }}</p>{% endif %}
 <section class="card"><h2>{{ tr('New assessment', 'Ny vurdering') }}</h2><div class="actions"><a class="button-link" href="{{ url_for('assessment_import.upload', key=doc.id) }}">{{ tr('Import assessment', 'Importer vurdering') }}</a><a href="{{ url_for('entry.edit', key=doc.id) }}">{{ tr('Create manually', 'Opprett manuelt') }}</a></div><p>{{ tr('Copy a prompt into your chosen AI tool with your test, paste its metadata response here, and import from an editable preview. Then enter or paste scores separately.', 'Legg ved prøven i din valgte KI sammen med prompten. Lim inn JSON-svaret, kontroller forhåndsvisningen og importer. Registrer elevpoengene etterpå.') }}</p></section>
