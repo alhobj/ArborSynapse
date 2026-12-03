@@ -197,6 +197,9 @@ function showDetails() {
   inspector.append(label);
   inspector.append(el('p', tr('Save changes under Classroom coverage.','Lagre endringene under Gjennomgåtte emner.')));
  } else if (covered.has(node.id)) inspector.append(el('p', tr('Covered in class','Gjennomgått i timen')));
+ for (const reference of [node.description, node.reference, node.book_reference]) {
+  if (reference) inspector.append(el('p', reference));
+ }
  if (editor) {
   const button = el('button', practice.has(node.id)
    ? tr('Edit practice suggestion','Rediger forslag til øving')
@@ -212,9 +215,6 @@ function showDetails() {
   inspector.append(button);
  } else if (practice.has(node.id)) {
   inspector.append(el('h3', tr('Next practice', 'Forslag til øving')), el('p', practice.get(node.id), 'practice-text'));
- }
- for (const reference of [node.description, node.reference, node.book_reference]) {
-  if (reference) inspector.append(el('p', reference));
  }
  for (const [label, ids] of [[tr('Prerequisites','Forkunnskaper'), node.prerequisites],
                              [tr('Leads to','Bygger videre på dette'), [...index.values()].filter(item => item.node.prerequisites.includes(node.id)).map(item => item.node.id)],
