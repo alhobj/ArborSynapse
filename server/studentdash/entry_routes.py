@@ -8,7 +8,7 @@ from flask import abort, Blueprint, redirect, render_template, request, session,
 from .config import Config, ROOT
 from .local_tree import read_json
 from .render import load_hodder_graph, safe_export_label
-from .curriculum import catalog, selected_curriculum, node_index, next_steps
+from .curriculum import evidence_by_node, catalog, selected_curriculum, node_index, next_steps
 from .entry import as_workbook
 from .entry import ClassStore, EntryError, assessment, save_assessment, save_scores, score_rows, summary_label
 from .import_routes import register_import_routes
@@ -281,7 +281,8 @@ def register_entry_routes(app, base_config):
             store.save(doc, version())
             return redirect(url_for('entry.course_tree', key=key, saved=1), code=303)
         return render_template('course_tree.html', curriculum=curriculum, nodes=course_nodes(curriculum),
-                               back=url_for('entry.class_page', key=key), evidence={}, questions={},
+                               back=url_for('entry.class_page', key=key),
+                               evidence=evidence_by_node(as_workbook(store.path(key)), sid=None), questions={},
                                covered=doc.get('learning', {}).get('covered_course_topics', []),
                                practice=doc.get('learning', {}).get('course_practice', {}),
                                editor=True, csrf_token=session['csrf_token'], version=doc['version'],

@@ -48,7 +48,9 @@
 <label>{{ t('Main topic','Hovedemne') }}<select id="group"><option value="">{{ t('All topics','Alle emner') }}</option>{% for node in nodes %}<option value="{{ node.id }}">{{ node.label }}</option>{% endfor %}</select></label>
 <label><input type="checkbox" id="connections"> {{ t('Show connections','Vis forbindelser') }}</label>
 <label><input type="checkbox" id="covered-only"> {{ t('Hide topics not covered in class','Skjul emner som ikke er gjennomgått') }}</label>
-{% if not editor %}
+{% if editor %}
+<button type="button" id="class-marks" aria-pressed="false">{{ t('Show student results','Vis elevresultater') }}</button>
+{% else %}
 <label><input type="checkbox" id="assessed-only"> {{ t('Hide unassessed topics','Skjul emner uten poeng') }}</label>
 <label><input type="checkbox" id="marks" checked> {{ t('Show assessment marks','Vis vurderingspoeng') }}</label>
 {% endif %}
@@ -164,7 +166,15 @@ function select(id) {
  drawEdges();
 }
 
+function classMarksVisible() {
+ return byId('class-marks')?.getAttribute('aria-pressed') === 'true';
+}
+
 function evidenceLabel(id) {
+ if (editor) {
+  const count = evidence.get(id)?.count || 0;
+  return count ? count + (count === 1 ? tr(' graded answer',' vurdert svar') : tr(' graded answers',' vurderte svar')) : tr('Not assessed','Ikke vurdert');
+ }
  const results = questions.get(id) || [];
  if (!results.length) return tr('Not assessed','Ikke vurdert');
  const assessments = new Set(results.map(result => result.assessment_id)).size;
@@ -182,7 +192,7 @@ function showDetails() {
  }
  inspector.append(el('h2', node.code ? node.code + ' · ' + node.label : node.label));
  const marks = evidence.get(node.id);
- if (!editor) {
+ if (!editor || classMarksVisible()) {
   inspector.append(el('p', marks?.maximum ? scoreText(marks.score, marks.maximum) + tr(' marks',' poeng')
     : evidenceLabel(node.id)));
   if (marks?.maximum) inspector.append(el('p', evidenceLabel(node.id)));
@@ -293,7 +303,7 @@ function render() {
  const rootFilter = byId('group').value;
  const coveredOnly = byId('covered-only').checked;
  const assessedOnly = byId('assessed-only')?.checked;
- const showMarks = byId('marks')?.checked;
+ const showMarks = byId('marks')?.checked || classMarksVisible();
  cards.clear();
  headings.clear();
  groups.replaceChildren();
@@ -313,7 +323,7 @@ function render() {
   const row = el('div', '', 'cards');
   for (const {node, root: rootId} of index.values()) {
    if (rootId !== root.id || (node === root && root.children.length &&
-        !referenced.has(node.id) && !node.prerequisites.length && !questions.get(node.id)?.length)) continue;
+        !referenced.has(node.id) && !node.prerequisites.length && !questions.get(node.id)?.length && !(editor && showMarks && evidence.has(node.id)))) continue;
    if (query && ![root.label, node.label, node.code].some(value => value.toLocaleLowerCase().includes(query))) continue;
    if (coveredOnly && !covered.has(node.id)) continue;
    const marks = evidence.get(node.id);
@@ -359,6 +369,12 @@ function setWidth(value) {
 
 byId('search').addEventListener('input', render);
 for (const id of ['group','covered-only','assessed-only','marks']) byId(id)?.addEventListener('change', render);
+byId('class-marks')?.addEventListener('click', event => {
+ const show = !classMarksVisible();
+ event.currentTarget.setAttribute('aria-pressed', String(show));
+ event.currentTarget.textContent = show ? tr('Hide student results','Skjul elevresultater') : tr('Show student results','Vis elevresultater');
+ render();
+});
 byId('connections').addEventListener('change', drawEdges);
 byId('clear').addEventListener('click', () => select(''));
 byId('smaller').addEventListener('click', () => setWidth(width - 2));

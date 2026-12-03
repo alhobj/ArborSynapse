@@ -59,6 +59,11 @@ class CourseSetupTest(unittest.TestCase):
             self.assertEqual(scores.status_code, 200)
             self.assertIn('Lagre resultater', scores.text)
             self.assertIn('value="Høy"', scores.text)
+            teacher_tree = client.get(class_url + '/course-tree').text
+            self.assertIn('Vis elevresultater', teacher_tree)
+            class_marks = json.loads(re.search(r'const evidence = new Map\(Object.entries\((.*)\)\);', teacher_tree)[1])
+            for node in ('sources', 'critical'):
+                self.assertEqual([class_marks[node][k] for k in ('score', 'maximum', 'count')], [2, 6, 2])
             saved = client.post(class_url + '/course-tree', data={
                 'csrf_token': csrf, 'version': store.read(key)['version'], 'covered': 'critical'})
             self.assertEqual(saved.status_code, 303)
@@ -86,6 +91,7 @@ class CourseSetupTest(unittest.TestCase):
                 self.assertEqual(scores['critical']['score'], expected)
                 self.assertEqual(scores['critical']['maximum'], 3)
                 self.assertIn('Vurderingsrapport', html)
+                self.assertNotIn('id="class-marks"', html)
             report = next(trees[0].parent.glob('Elev A*.html')).read_text(encoding='utf-8')
             self.assertIn('God kildekritikk', report)
             self.assertIn('Høy', report)

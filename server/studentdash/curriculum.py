@@ -96,13 +96,13 @@ def ancestors(index, key):
 
 
 def evidence_by_node(data, sid, assessment_id=None):
-    """Each graded question contributes once to each ancestor, including multi-mapped questions."""
+    """Sum each graded student answer once per ancestor. Pass sid=None for the class."""
     index = node_index(data.curriculum or {})
     grouped, seen = {}, set()
     for result in data.question_results:
-        if result.student_id != sid or result.status != 'graded' or (assessment_id and result.assessment_id != assessment_id):
+        if (sid is not None and result.student_id != sid) or result.status != 'graded' or (assessment_id and result.assessment_id != assessment_id):
             continue
-        key = (result.assessment_id, result.question_id)
+        key = (result.student_id, result.assessment_id, result.question_id)
         if key in seen:
             continue
         seen.add(key)
