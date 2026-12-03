@@ -56,6 +56,38 @@ def syllabus_prompt(subject, book, guidance, language):
         )
         example['nodes'][0].update(title='Eksempel på emne', reference='Læreplan, s. 4')
         example['categories'][0].update(name='Handlingsverb', values=['Forklar'])
+    if language == 'nb':
+        design = (
+            'Bygg treet ut fra hva eleven skal kunne vise. La hvert underemne dekke én avgrenset, vurderbar '
+            'kompetanse. Tilpass detaljnivået til trinnet, fagets plass i opplæringen og forkunnskaper som er '
+            'oppgitt i kildene eller av læreren. Unngå en node for hvert fagord. Gi et begrep en egen node '
+            'når forståelsen trengs for videre arbeid. Skill begrepet fra anvendelsen når de må læres og '
+            'vurderes hver for seg. Bruk korte substantivfraser for begreper og konkrete verbfraser for '
+            'ferdigheter, for eksempel «Vekstfaktor» og «Beregn vekstfaktor fra prosentvis endring». '
+            'Samle fakta som må huskes, bare der de støtter videre læring. Ta med praktiske, muntlige '
+            'og utforskende ferdigheter der læreplanen krever dem. Formuler titlene med egne ord.\n\n'
+            'Gå over prerequisites en ekstra gang, også på tvers av hovedemner. Legg bare inn direkte '
+            'forkunnskaper eleven trenger for å mestre noden, uavhengig av vanlig undervisningsrekkefølge. '
+            'La listen stå tom der ingen sikker kobling finnes. Før du svarer, sjekk at alle ID-er er '
+            'unike, at parent og prerequisites viser til noder i samme JSON, og at ingen av dem danner '
+            'sirkler. Sjekk at de relevante kompetansemålene er dekket uten unødige duplikater.'
+        )
+    else:
+        design = (
+            'Build the tree around what learners can demonstrate. Give each subtopic one assessable focus. '
+            'Choose the level of detail using the course stage and prior knowledge stated in the sources or '
+            'by the teacher. Give a concept its own node when later work depends on understanding it. '
+            'Separate the concept from its application when they need separate teaching and assessment. '
+            'Use short noun phrases for concepts and concrete verb phrases for skills, such as “Growth factor” '
+            'and “Calculate a growth factor from a percentage change”. Group recall facts only where they '
+            'support later learning. Include practical, oral and investigative skills where the syllabus calls '
+            'for them. Write titles in your own words.\n\n'
+            'Review prerequisites again, including across topic groups. Include only direct learning '
+            'dependencies and leave uncertain links empty. Before responding, check that IDs are unique, '
+            'parent and prerequisites reference nodes in the same JSON, and neither creates cycles. '
+            'Check coverage of the relevant learning objectives and remove duplicate nodes.'
+        )
+    instructions += '\n\n' + design
     inputs = {'subject': subject, 'textbook': book or None, 'teacher_guidance': guidance or None}
     return instructions + '\n\n' + json.dumps(inputs, ensure_ascii=False, indent=2) + '\n\n' + json.dumps(example, ensure_ascii=False, indent=2)
 
