@@ -4,9 +4,9 @@ ArborSynapse er et lokalt lærer­verktøy som kobler læreplan, vurderingsoppga
 
 ## Slik åpner du ArborSynapse
 
-1. Last ned [ArborSynapse som ZIP](https://github.com/alhobj/ArborSynapse/archive/refs/heads/aiskilltrees.zip) og pakk ut hele mappen.
-2. Dobbeltklikk på **ArborSynapse.exe** på Windows eller **ArborSynapse.app** på Mac. La programfilen ligge i prosjektmappen.
-3. ArborSynapse klargjør nødvendige pakker ved første oppstart og åpner nettleseren. Velg **Avslutt** i programvinduet når du er ferdig.
+1. Last ned [ArborSynapse som ZIP](https://github.com/alhobj/ArborSynapse/archive/refs/heads/main.zip) og pakk ut hele mappen.
+2. Dobbeltklikk på **ArborSynapse.cmd** på Windows eller **ArborSynapse.app** på Mac. La programfilen ligge i prosjektmappen.
+3. ArborSynapse klargjør nødvendige pakker ved første oppstart og åpner nettleseren. Lukk ledetekstvinduet på Windows, eller velg **Avslutt** i appen på Mac, for å stoppe ArborSynapse.
 
 Hvis oppstarten melder at Python mangler, installer [Python 3.10 eller nyere](https://www.python.org/downloads/) og åpne programmet igjen. På Mac trenger du Python med Tk, som følger med installasjonsprogrammet fra python.org. Mac-appen er usignert.
 
@@ -15,11 +15,11 @@ Hvis oppstarten melder at Python mangler, installer [Python 3.10 eller nyere](ht
 Kopier prompten nedenfor, eller bruk **Kopier KI-prompt** på forsiden.
 
 ```text
-Jeg er lærer og vil bruke ArborSynapse fra første oppstart til hver elev har en delt mappe jeg kan oppdatere. Jeg bruker prototypen på https://github.com/alhobj/ArborSynapse/tree/aiskilltrees.
+Jeg er lærer og vil bruke ArborSynapse fra første oppstart til hver elev har en delt mappe jeg kan oppdatere. Jeg bruker versjonen på https://github.com/alhobj/ArborSynapse.
 
 Spør først om jeg bruker Windows, macOS eller Linux, om programmet kjører, og hvilket steg jeg trenger hjelp med. Gi meg ett steg om gangen. Bruk de norske menynavnene, forklar hva jeg skal se når steget er fullført, og vent på svaret mitt.
 
-Hvis programmet allerede kjører, fortsett fra steget jeg er på. Hvis jeg trenger hjelp med oppstart, vis hvordan jeg pakker ut hele ZIP-mappen og dobbeltklikker på ArborSynapse.exe på Windows eller ArborSynapse.app på Mac. Programmet klargjør det som trengs og åpner nettleseren. Hvis oppstarten stopper, spør hva feilmeldingen sier. Ved manglende Python trenger jeg versjon 3.10 eller nyere, med Tk på Mac.
+Hvis programmet allerede kjører, fortsett fra steget jeg er på. Hvis jeg trenger hjelp med oppstart, vis hvordan jeg pakker ut hele ZIP-mappen og dobbeltklikker på ArborSynapse.cmd på Windows eller ArborSynapse.app på Mac. ArborSynapse klargjør det som trengs og åpner nettleseren. På Windows må ledetekstvinduet stå åpent mens jeg bruker programmet. Hvis oppstarten stopper, spør hva feilmeldingen sier. Ved manglende Python trenger jeg versjon 3.10 eller nyere, med Tk på Mac.
 
 Veiled meg deretter gjennom et lite eksempel med et fagtre, en klasse med to fiktive elever og én vurdering. Forklar hvordan jeg kan importere oppgavene med vurderingsprompten, kontrollere emnekoblingene, registrere resultater, bruke «Vis elevresultater» i lærerens fagtre og legge inn forslag til øving.
 
