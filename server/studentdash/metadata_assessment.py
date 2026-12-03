@@ -69,11 +69,19 @@ def prompt(doc, assessment_type='assessment'):
             'Ta med hver deloppgave som vurderes separat. Utelat delsummene. '
             'For poengoppgaver oppgir du trykte makspoeng. Bruk null hvis makspoengene er ukjente. '
             'Vurderingsformen kan velges i forhåndsvisningen. '
-            'Velg ett læreplanmål per oppgave ut fra det oppgaven først og fremst vurderer. '
-            'Bruk bare ID-er fra listen. Bruk tom liste hvis kilden gir for lite grunnlag. '
-            'Velg handlingsverb uavhengig av læreplanmålet. Bruk de oppgitte kategoriene og verdiene. '
-            'Bruk LK20-kategorier bare når oppgaven gir grunnlag for å vurdere dem. '
-            'La usikre kategorier stå som tomme lister. La ukjent scope være en tom streng. '
+            'Les oppgaven sammen med felles innledning, figurer, svaralternativer og eventuelle retteanvisninger. '
+            'Finn først hva som faktisk gir poeng. Sammenlign det med de oppgitte fagkartnodene og velg '
+            'den mest presise ID-en som dekker hovedinnholdet, også når oppgaven bruker andre ord enn nodetittelen. '
+            'Velg en overordnet node bare når den dekker det som vurderes, og ingen mer presis node passer. '
+            'Bruk tom liste hvis innholdet mangler i fagkartet eller oppgaven gir for lite informasjon. '
+            'Ikke koble en oppgave til et emne bare fordi det nevnes i teksten. '
+            'Velg handlingsverb uavhengig av fagkartet. Tolk instruksen også når verbet er underforstått. '
+            'En oppgave som ber eleven ordne størrelser, kan for eksempel passe til «Sorter» eller «Ranger» '
+            'hvis en av verdiene er konfigurert. Bruk bare verdier fra listen. '
+            'Vurder hver kategori ut fra hva eleven må vise. Merk for eksempel forsøksplanlegging bare '
+            'hvis eleven faktisk må planlegge et forsøk. La kategorier uten grunnlag stå tomme. '
+            'Gå over oppgaver uten fagkartkobling og uten handlingsverb en gang til før du svarer. '
+            'Sett scope til en tom streng hvis klassen mangler nivåvalg. '
             'Bruk gjerne et kort oppgavenavn. Utelat full oppgavetekst, fasit og elevopplysninger. '
             'Utelat egenvurdering fra oppgavelisten. Bruk confidence med enabled=true, min=1 '
             'og max=5 hvis vurderingen har egenvurdering. Ta aldri med elevens egenvurdering. '
@@ -84,7 +92,8 @@ def prompt(doc, assessment_type='assessment'):
             + '\nKategoriregler:\n' + json.dumps(profile.get('category_options', {}), ensure_ascii=False)
             + '\nHandlingsverbkategori: ' + str(command_category or 'Ingen')
             + '\nTillatte oppgavenivåer (scope): ' + json.dumps(levels['options'], ensure_ascii=False)
-            + '\nLæreplanmål:\n' + json.dumps([dict(id=k, label=n['label'], code=n.get('code'))
+            + '\nLæreplanmål:\n' + json.dumps([dict(id=k, label=n['label'], code=n.get('code'),
+                                                       parent=n.get('parent'), reference=n.get('reference'))
                                                   for k, n in nodes.items()], ensure_ascii=False, indent=2)
             + '\nEksisterende vurderinger:\n' + json.dumps(
                 [dict(assessment_id=a['id'], name=a['name'], date=a['date']) for a in doc['assessments']],
