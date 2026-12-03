@@ -265,7 +265,7 @@ def register_entry_routes(app, base_config):
                 if node not in allowed:
                     raise EntryError('Velg et emne fra fagkartet.')
                 practice = doc.setdefault('learning', {}).setdefault('course_practice', {})
-                note = request.form.get('practice', '').strip()
+                note = '' if request.form.get('delete_practice') else request.form.get('practice', '').strip()
                 if len(note) > 1500:
                     raise EntryError('Øvingsteksten kan være på maksimalt 1500 tegn.')
                 if note:
@@ -273,7 +273,7 @@ def register_entry_routes(app, base_config):
                 else:
                     practice.pop(node, None)
                 store.save(doc, version())
-                return redirect(url_for('entry.course_tree', key=key, saved=1), code=303)
+                return redirect(url_for('entry.course_tree', key=key, saved=1, topic=node), code=303)
             selected = set(request.form.getlist('covered'))
             if selected - allowed.keys():
                 raise EntryError('Choose topics from this course tree.')

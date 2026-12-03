@@ -10,6 +10,15 @@
 *{box-sizing:border-box}body{margin:0}main{max-width:1800px;margin:auto;padding:clamp(.75rem,2vw,1.5rem)}header{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1rem}h1{font-size:clamp(1.65rem,3vw,2.5rem);margin:.3rem 0 0}header p{margin:.25rem 0;color:var(--muted)}a{color:var(--accent)}button,input,select{font:inherit;color:inherit}button,input[type=search],select{border:1px solid var(--line);border-radius:.45rem;background:var(--card);padding:.4rem .6rem}button,summary{cursor:pointer}button:hover{background:var(--selected)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}input[type=checkbox]{accent-color:var(--accent)}[hidden]{display:none!important}
 .workspace{display:grid;grid-template-columns:minmax(12rem,15rem) minmax(0,1fr) minmax(13rem,19rem);gap:1rem;align-items:start}.panel,.viewport{border:1px solid var(--line);border-radius:.75rem}.panel{background:var(--card);padding:1rem}.controls{display:grid;gap:.65rem}.controls label:has(select,input[type=search]){display:grid;gap:.25rem}.controls :is(input[type=search],select){width:100%}.controls details{border-top:1px solid var(--line);padding-top:.55rem}.coverage-list{max-height:36vh;overflow:auto;margin:.4rem 0}.coverage-list label{display:flex;gap:.35rem;align-items:start;padding:.15rem}.coverage-list summary{font-weight:650}.coverage-list details{border:0;padding:0}.coverage-list details div{padding-left:.65rem}.zoom{display:flex;gap:.3rem;flex-wrap:wrap}.viewport{min-height:65vh;background:var(--canvas);overflow:auto;max-height:76vh}.map{position:relative;padding:1rem;min-width:16rem}.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.groups{display:grid;gap:1.2rem}.group{position:relative}.group h2{font-size:.9rem;color:var(--muted);margin:0 0 .5rem}.group h2 button{font-weight:700;padding:.2rem .4rem;border-color:transparent;background:transparent}.group h2 button[aria-pressed=true]{border-color:var(--accent)}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--node-width,13rem)),1fr));gap:.75rem}.node{display:flex;align-items:center;justify-content:space-between;gap:.55rem;min-height:6rem;border-inline-start:.65rem solid var(--band,var(--accent));text-align:left;padding:.55rem .65rem;overflow-wrap:anywhere}.node.covered{background:var(--covered)}.node[aria-pressed=true]{background:var(--selected);outline:2px solid var(--accent);outline-offset:-2px}.node-copy{display:grid;gap:.2rem}.node small,#inspector p,#graph-status{color:var(--muted)}.node strong{line-height:1.2}.ring{flex:none;width:3.3rem;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--earned) var(--fraction),var(--remaining) 0);font-size:.73rem;font-weight:700}.ring.empty{background:var(--empty);color:var(--muted)}.ring span{width:77%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--card)}#inspector h2{line-height:1.2;margin:0 0 .65rem;overflow-wrap:anywhere}#inspector ul{padding-inline-start:1.2rem}#inspector li{margin:.3rem 0;overflow-wrap:anywhere}#graph-status{font-size:.86rem;margin:.25rem 0 0}.edge{stroke:var(--muted);opacity:.55;stroke-width:1.5;fill:none}
 @media(max-width:980px){.workspace{grid-template-columns:12rem minmax(0,1fr)}#inspector{grid-column:2}.viewport{min-height:45vh}}@media(max-width:620px){.workspace{grid-template-columns:1fr}#inspector{grid-column:auto}.viewport{min-height:18rem;max-height:60vh}}
+#practice-dialog{width:min(56rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:clamp(1rem,3vw,2rem);box-sizing:border-box;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--ink)}
+#practice-dialog::backdrop{background:rgba(8,23,20,.66)}
+#practice-dialog h2{margin:0}
+#practice-topic{margin:.4rem 0 1rem;overflow-wrap:anywhere}
+#practice-note{display:block;width:100%;box-sizing:border-box;min-height:clamp(8rem,36vh,23rem);padding:.75rem;border:1px solid var(--line);border-radius:.5rem;background:var(--card);color:inherit;font:inherit;resize:vertical}
+.practice-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}
+#practice-save{background:var(--ink);color:var(--card)}
+#practice-delete{margin-inline-start:auto}
+.practice-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
@@ -60,6 +69,25 @@
 </div>
 {% if curriculum.external_source %}
 <footer style="margin-top:1.5rem"><small>{{ t('Source', 'Kilde') }} · <a href="{{ curriculum.external_source.url }}">AI Skill Trees</a>{% if curriculum.external_source.author %} · {{ curriculum.external_source.author }}{% endif %}{% if curriculum.external_source.license %} · {{ curriculum.external_source.license }}{% endif %}</small></footer>
+{% endif %}
+{% if editor %}
+<dialog id="practice-dialog" aria-labelledby="practice-title" aria-describedby="practice-topic">
+<form method="post">
+<input type="hidden" name="action" value="practice">
+<input type="hidden" name="node" id="practice-node">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="version" value="{{ version }}">
+<h2 id="practice-title">{{ t('Practice suggestion','Forslag til øving') }}</h2>
+<p id="practice-topic"></p>
+<label for="practice-note">{{ t('What should the student practise?','Hva kan eleven øve på?') }}</label>
+<textarea id="practice-note" name="practice" maxlength="1500" autofocus></textarea>
+<div class="practice-actions">
+<button id="practice-save" type="submit">{{ t('Save','Lagre') }}</button>
+<button id="practice-cancel" type="button">{{ t('Cancel','Avbryt') }}</button>
+<button id="practice-delete" type="submit" name="delete_practice" value="1">{{ t('Delete','Slett') }}</button>
+</div>
+</form>
+</dialog>
 {% endif %}
 </main>
 <script>
@@ -170,22 +198,20 @@ function showDetails() {
   inspector.append(el('p', tr('Save changes under Classroom coverage.','Lagre endringene under Gjennomgåtte emner.')));
  } else if (covered.has(node.id)) inspector.append(el('p', tr('Covered in class','Gjennomgått i timen')));
  if (editor) {
-  const form = el('form');
-  form.method = 'post';
-  for (const [name, value] of Object.entries({action: 'practice', node: node.id,
-   csrf_token: {{ csrf_token|default('')|tojson }}, version: {{ version|default('')|tojson }}})) {
-   const input = el('input');
-   Object.assign(input, {type: 'hidden', name, value});
-   form.append(input);
-  }
-  const label = el('label', tr('Practice suggestion', 'Forslag til øving'));
-  const note = el('textarea');
-  Object.assign(note, {name: 'practice', maxLength: 1500, value: practice.get(node.id) || ''});
-  label.append(note);
-  form.append(label, el('button', tr('Save practice suggestion', 'Lagre øvingsforslag')));
-  inspector.append(form);
+  const button = el('button', practice.has(node.id)
+   ? tr('Edit practice suggestion','Rediger forslag til øving')
+   : tr('Add practice suggestion','Legg til forslag til øving'));
+  button.type = 'button';
+  button.addEventListener('click', () => {
+   byId('practice-node').value = node.id;
+   byId('practice-topic').textContent = node.label;
+   byId('practice-note').value = practice.get(node.id) || '';
+   byId('practice-delete').hidden = !practice.has(node.id);
+   byId('practice-dialog').showModal();
+  });
+  inspector.append(button);
  } else if (practice.has(node.id)) {
-  inspector.append(el('h3', tr('Next practice', 'Forslag til øving')), el('p', practice.get(node.id)));
+  inspector.append(el('h3', tr('Next practice', 'Forslag til øving')), el('p', practice.get(node.id), 'practice-text'));
  }
  for (const reference of [node.description, node.reference, node.book_reference]) {
   if (reference) inspector.append(el('p', reference));
@@ -349,7 +375,13 @@ theme.addEventListener('click', () => {
  applyTheme(dark);
  try { localStorage.setItem('genarbor-map-theme', dark ? 'dark' : 'light'); } catch {}
 });
+byId('practice-cancel')?.addEventListener('click', () => byId('practice-dialog').close());
+byId('practice-delete')?.addEventListener('click', event => {
+ if (!confirm(tr('Delete the practice suggestion?', 'Vil du slette øvingsforslaget?'))) event.preventDefault();
+});
 new ResizeObserver(drawEdges).observe(map);
 render();
+const savedTopic = new URLSearchParams(location.search).get('topic');
+if (cards.has(savedTopic) || headings.has(savedTopic)) select(savedTopic);
 </script></body>
 </html>
