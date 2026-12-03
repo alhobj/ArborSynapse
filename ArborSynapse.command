@@ -11,4 +11,5 @@ fi
 if ! .venv/bin/python -c 'import flask, openpyxl, docx, pypdf, waitress' >/dev/null 2>&1; then
     .venv/bin/python -m pip install -r requirements.txt
 fi
+if [ "${1:-}" = "--prepare" ]; then exit 0; fi
 exec .venv/bin/python run.py --open-browser

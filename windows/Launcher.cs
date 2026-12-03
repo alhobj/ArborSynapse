@@ -39,6 +39,7 @@ internal sealed class Launcher : Form
     internal Launcher()
     {
         Text = "ArborSynapse";
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;

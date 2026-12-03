@@ -31,6 +31,8 @@ Last ned [prototypen som ZIP](https://github.com/alhobj/ArborSynapse/archive/ref
 
 **På Windows:** Dobbeltklikk på **ArborSynapse.exe** i mappen sammen med `run.py`. Ved første oppstart installerer programmet nødvendige Python-pakker. Når alt er klart, åpnes ArborSynapse i nettleseren. Programvinduet har knappene **Åpne i nettleseren** og **Avslutt**. Du kan lukke og åpne nettleseren igjen mens programmet kjører. Bruk **Avslutt** for å stoppe serveren.
 
+**På Mac:** Bruk Python 3.10 eller nyere med Tk (inkludert i installasjonsprogrammet fra python.org). Dobbeltklikk på **ArborSynapse.app** i den utpakkede prosjektmappen. Programmet klargjør miljøet og åpner nettleseren. Velg **Avslutt** i ArborSynapse-vinduet for å stoppe serveren. Mac-appen er usignert.
+
 **Alternativ oppstart fra terminalen:** Åpne den utpakkede mappen i VS Code og velg **Terminal → Ny terminal**. Terminalen skal stå i mappen som inneholder `run.py` og `requirements.txt`. [Åpne ArborSynapse på GitHub](https://github.com/alhobj/ArborSynapse).
 
 Kjør én linje om gangen. De to første linjene trengs ved første oppstart. Bruk den siste linjen når du vil starte programmet igjen.
