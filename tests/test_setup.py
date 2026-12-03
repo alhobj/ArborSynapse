@@ -110,3 +110,16 @@ class CourseSetupTest(unittest.TestCase):
                 version=store.read(key)['version'], payload=json.dumps(metadata)))
             self.assertEqual(imported.status_code, 303)
             self.assertIn('Lav / middels / høy', client.get(imported.location).text)
+            before = store.read(key)
+            added = client.post(settings, data=dict(csrf_token=csrf, version=before['version'],
+                                                    action='add_mat09'))
+            self.assertEqual(added.status_code, 303)
+            after = store.read(key)
+            self.assertEqual(after['assessments'], before['assessments'])
+            self.assertEqual(after['profile']['grade_scale'], before['profile']['grade_scale'])
+            self.assertEqual(after['profile']['categories']['verb'], ['Drøft'])
+            self.assertEqual(len(after['profile']['categories']['core_elements']), 6)
+            self.assertEqual(len(after['profile']['categories']['basic_skills']), 5)
+            self.assertEqual(after['profile']['categories']['cross_curricular_themes'],
+                             ['Demokrati og medborgerskap'])
+            self.assertIn('Kjerneelementer', client.get(path).text)

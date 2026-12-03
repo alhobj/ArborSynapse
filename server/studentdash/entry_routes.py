@@ -131,7 +131,7 @@ def register_entry_routes(app, base_config):
 
     @bp.route('/classes/<key>/course-settings', methods=['GET', 'POST'])
     def course_settings(key):
-        from .course_setup import editable_course, parse_course, check_course_update
+        from .course_setup import add_mat09_classifications, editable_course, parse_course, check_course_update
         from .language import translate_error
         doc = store.read(key)
         profile = doc['profile']
@@ -147,6 +147,15 @@ def register_entry_routes(app, base_config):
                     new = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
                     session['entered_class'] = new['id']
                     return redirect(url_for('entry.class_page', key=new['id']), code=303)
+                if request.form.get('action') == 'add_mat09':
+                    configured = add_mat09_classifications(editable_course(profile))
+                    updated = parse_course(json.dumps(configured), curriculum['label'],
+                                           curriculum.get('textbook', ''), curriculum['language'])
+                    doc['profile'] = dict(profile, categories=updated['categories'],
+                                          category_options=dict(updated['category_options'],
+                                                                **profile.get('category_options', {})))
+                    store.save(doc, version())
+                    return redirect(url_for('entry.course_settings', key=key, saved=1), code=303)
                 updated = parse_course(raw, curriculum['label'], curriculum.get('textbook', ''), curriculum['language'])
                 check_course_update(doc, updated)
                 scale = request.form.get('grade_scale', '7')

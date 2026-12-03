@@ -72,6 +72,7 @@ def prompt(doc, assessment_type='assessment'):
             'Velg ett læreplanmål per oppgave ut fra det oppgaven først og fremst vurderer. '
             'Bruk bare ID-er fra listen. Bruk tom liste hvis kilden gir for lite grunnlag. '
             'Velg handlingsverb uavhengig av læreplanmålet. Bruk de oppgitte kategoriene og verdiene. '
+            'Bruk LK20-kategorier bare når oppgaven gir grunnlag for å vurdere dem. '
             'La usikre kategorier stå som tomme lister. La ukjent scope være en tom streng. '
             'Bruk gjerne et kort oppgavenavn. Utelat full oppgavetekst, fasit og elevopplysninger. '
             'Utelat egenvurdering fra oppgavelisten. Bruk confidence med enabled=true, min=1 '

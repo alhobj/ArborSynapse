@@ -47,6 +47,13 @@ def syllabus_prompt(subject, book, guidance, language):
             'Behold læreplanreferansene. Ikke utled kapittelnumre fra boktittelen. '
             'Ikke ta med elevnavn, poeng, fasit eller personopplysninger.'
         )
+        instructions += (
+            ' For LK20: Bruk kompetansemålene til å avgrense fagkartet og foreslå handlingsverb. '
+            'Bruk Om faget til egne kategorier for kjerneelementer (core_elements), grunnleggende ferdigheter '
+            '(basic_skills) og tverrfaglige temaer (cross_curricular_themes). Bruk betegnelsene fra det aktuelle '
+            'faget, og utelat kategorier som mangler kilder. Bruk overordnet del og fagets sentrale verdier '
+            'som tolkningsgrunnlag. Foreslå bare kategorier som kan brukes meningsfullt på oppgavenivå.'
+        )
         example['nodes'][0].update(title='Eksempel på emne', reference='Læreplan, s. 4')
         example['categories'][0].update(name='Handlingsverb', values=['Forklar'])
     inputs = {'subject': subject, 'textbook': book or None, 'teacher_guidance': guidance or None}
@@ -142,3 +149,25 @@ def check_course_update(doc, profile):
                     raise EntryError('Assessment questions still use a removed classification. Reclassify them first.')
     if used - allowed.keys():
         raise EntryError('Assessment questions or coverage still use a removed topic. Clear those links first.')
+
+
+# MAT09-02, Udir: Om faget.
+MAT09_CLASSIFICATIONS = (
+    ('core_elements', 'Kjerneelementer', (
+        'Utforsking og problemløsing', 'Modellering og anvendelser',
+        'Resonnering og argumentasjon', 'Representasjon og kommunikasjon',
+        'Abstraksjon og generalisering', 'Matematiske kunnskapsområder')),
+    ('basic_skills', 'Grunnleggende ferdigheter', (
+        'Muntlige ferdigheter', 'Å kunne skrive', 'Å kunne lese',
+        'Å kunne regne', 'Digitale ferdigheter')),
+    ('cross_curricular_themes', 'Tverrfaglige temaer', ('Demokrati og medborgerskap',)),
+)
+
+
+def add_mat09_classifications(course):
+    existing = {item['id'] for item in course['categories']}
+    course['categories'].extend(
+        dict(id=key, name=name, values=list(values))
+        for key, name, values in MAT09_CLASSIFICATIONS if key not in existing
+    )
+    return course

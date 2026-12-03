@@ -21,6 +21,16 @@
 </form>
 </section>
 <section class="card">
+<h2>{{ tr('Mathematics 1T classifications', 'Klassifiseringer for Matematikk 1T') }}</h2>
+<p>{{ tr('Add core elements, basic skills and the cross-curricular theme from MAT09-02.', 'Legg til kjerneelementer, grunnleggende ferdigheter og det tverrfaglige temaet fra MAT09-02.') }}
+<a href="https://www.udir.no/lk20/mat09-02?lang=nob">{{ tr('Curriculum at Udir', 'Læreplanen hos Udir') }}</a></p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<input type="hidden" name="version" value="{{ doc.version }}">
+<button name="action" value="add_mat09">{{ tr('Add 1T classifications in Norwegian', 'Legg til 1T-klassifiseringer') }}</button>
+</form>
+</section>
+<section class="card">
 <h2>{{ tr('Reuse this course in a new class', 'Bruk faget i en ny klasse') }}</h2>
 <p>{{ tr('The new class starts with the same course settings and its own roster.', 'Den nye klassen får samme faginnstillinger og sin egen elevliste.') }}</p>
 <form method="post">
