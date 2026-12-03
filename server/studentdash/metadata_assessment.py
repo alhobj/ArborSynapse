@@ -1,4 +1,4 @@
-"""Metadata-only ChatGPT proposals, editable previews and non-destructive imports."""
+"""Metadata-only AI proposals, editable previews and non-destructive imports."""
 from copy import deepcopy
 from datetime import date, datetime, timezone
 import json
