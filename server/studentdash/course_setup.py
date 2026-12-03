@@ -57,7 +57,7 @@ def syllabus_prompt(subject, book, guidance, language):
         example['nodes'][0].update(title='Eksempel på emne', reference='Læreplan, s. 4')
         example['categories'][0].update(name='Handlingsverb', values=['Forklar'])
     inputs = {'subject': subject, 'textbook': book or None, 'teacher_guidance': guidance or None}
-    return instructions + '\n\n' + json.dumps(inputs, ensure_ascii=False, indent=2) + '\n\n' + json.dumps(example, indent=2)
+    return instructions + '\n\n' + json.dumps(inputs, ensure_ascii=False, indent=2) + '\n\n' + json.dumps(example, ensure_ascii=False, indent=2)
 
 
 def _text(value, limit=250, required=False):

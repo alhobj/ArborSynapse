@@ -5,7 +5,7 @@ import sqlite3
 from .entry import EntryError
 from .question_levels import settings
 from functools import partial
-from .language import translate_error, translator
+from .language import preferred_language, translate_error, translator
 
 
 def register_navigation(app, store):
@@ -21,9 +21,9 @@ def register_navigation(app, store):
             except (EntryError, sqlite3.Error, OSError, ValueError):
                 pass
         course = (doc or {}).get('profile', {}).get('curriculum') or {}
-        language = (request.values.get('language', 'en') if request.endpoint == 'entry.setup'
-                    else course.get('language') or session.get('language', 'en'))
-        language = 'nb' if language == 'nb' else 'en'
+        preference = session.get('language')
+        language = preferred_language(preference if request.endpoint == 'entry.setup'
+                                      else course.get('language') or preference)
         tr = translator(language)
         key = doc['id'] if doc else None
         if doc:

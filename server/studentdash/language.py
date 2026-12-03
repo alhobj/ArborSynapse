@@ -38,3 +38,7 @@ ERRORS_NB = {
 
 def translate_error(language, message):
     return ERRORS_NB.get(message, message) if language == 'nb' else message
+
+
+def preferred_language(value):
+    return "en" if value == "en" else "nb"

@@ -17,6 +17,9 @@ class CourseSetupTest(unittest.TestCase):
             app = create_app(Config(folder / 'unused.xlsx', folder / 'exports'))
             app.testing = True
             client = app.test_client()
+            self.assertIn('Sett opp et fag', client.get('/setup').text)
+            self.assertIn('Set up a course', client.get('/setup?language=en').text)
+            self.assertIn('Set up a course', client.get('/setup').text)
             self.assertIn('Sett opp et fag', client.get('/setup?language=nb').text)
             with client.session_transaction() as session:
                 csrf = session['csrf_token']
@@ -25,6 +28,8 @@ class CourseSetupTest(unittest.TestCase):
             prompt = client.post('/setup', data=dict(fields, action='prompt')).text
             self.assertIn('Lag et fagkart for Historie på norsk bokmål', prompt)
             self.assertNotIn('Elev A', prompt)
+            self.assertIn('Eksempel på emne', prompt)
+            self.assertIn('Læreplan, s. 4', prompt)
             raw = dict(schema='genarbor-course-v1',
                        nodes=[dict(id='sources', title='Kilder'),
                               dict(id='critical', parent='sources', title='Kildekritikk', code='K1.1')],

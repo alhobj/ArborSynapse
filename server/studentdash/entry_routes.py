@@ -103,10 +103,8 @@ def register_entry_routes(app, base_config):
     @bp.route('/setup', methods=['GET', 'POST'])
     def setup():
         from .course_setup import course_nodes, parse_course, syllabus_prompt
-        from .language import translate_error
-        language = request.values.get('language', 'en')
-        if language not in {'en', 'nb'}:
-            language = 'en'
+        from .language import preferred_language, translate_error
+        language = preferred_language(request.values.get('language', session.get('language')))
         session['language'] = language
         values = {name: request.form.get(name, '') for name in ('subject', 'book', 'guidance', 'raw', 'name', 'roster')}
         values['grade_scale'] = request.form.get('grade_scale', '7')
