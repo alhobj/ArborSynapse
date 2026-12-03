@@ -149,25 +149,3 @@ def check_course_update(doc, profile):
                     raise EntryError('Assessment questions still use a removed classification. Reclassify them first.')
     if used - allowed.keys():
         raise EntryError('Assessment questions or coverage still use a removed topic. Clear those links first.')
-
-
-# MAT09-02, Udir: Om faget.
-MAT09_CLASSIFICATIONS = (
-    ('core_elements', 'Kjerneelementer', (
-        'Utforsking og problemløsing', 'Modellering og anvendelser',
-        'Resonnering og argumentasjon', 'Representasjon og kommunikasjon',
-        'Abstraksjon og generalisering', 'Matematiske kunnskapsområder')),
-    ('basic_skills', 'Grunnleggende ferdigheter', (
-        'Muntlige ferdigheter', 'Å kunne skrive', 'Å kunne lese',
-        'Å kunne regne', 'Digitale ferdigheter')),
-    ('cross_curricular_themes', 'Tverrfaglige temaer', ('Demokrati og medborgerskap',)),
-)
-
-
-def add_mat09_classifications(course):
-    existing = {item['id'] for item in course['categories']}
-    course['categories'].extend(
-        dict(id=key, name=name, values=list(values))
-        for key, name, values in MAT09_CLASSIFICATIONS if key not in existing
-    )
-    return course

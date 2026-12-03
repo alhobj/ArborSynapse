@@ -131,7 +131,8 @@ def register_entry_routes(app, base_config):
 
     @bp.route('/classes/<key>/course-settings', methods=['GET', 'POST'])
     def course_settings(key):
-        from .course_setup import add_mat09_classifications, editable_course, parse_course, check_course_update
+        from .course_setup import editable_course, parse_course, check_course_update
+        from .lk20_presets import PRESETS, add_classifications
         from .language import translate_error
         doc = store.read(key)
         profile = doc['profile']
@@ -147,8 +148,11 @@ def register_entry_routes(app, base_config):
                     new = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
                     session['entered_class'] = new['id']
                     return redirect(url_for('entry.class_page', key=new['id']), code=303)
-                if request.form.get('action') == 'add_mat09':
-                    configured = add_mat09_classifications(editable_course(profile))
+                if request.form.get('action') == 'add_lk20':
+                    preset = request.form.get('preset')
+                    if preset not in PRESETS:
+                        raise EntryError('Choose an LK20 subject.')
+                    configured = add_classifications(editable_course(profile), preset)
                     updated = parse_course(json.dumps(configured), curriculum['label'],
                                            curriculum.get('textbook', ''), curriculum['language'])
                     doc['profile'] = dict(profile, categories=updated['categories'],
@@ -172,7 +176,7 @@ def register_entry_routes(app, base_config):
                 return redirect(url_for('entry.course_settings', key=key, saved=1), code=303)
             except (ValueError, EntryError) as exc:
                 error = str(exc)
-        return render_template('course_settings.html', doc=doc, raw=raw, error=translate_error(curriculum['language'], error),
+        return render_template('course_settings.html', doc=doc, raw=raw, presets=PRESETS, error=translate_error(curriculum['language'], error),
                                saved=request.args.get('saved') == '1'), 400 if error else 200
 
     @bp.route('/classes/<key>/course-tree', methods=['GET', 'POST'])

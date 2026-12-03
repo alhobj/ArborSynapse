@@ -112,7 +112,7 @@ class CourseSetupTest(unittest.TestCase):
             self.assertIn('Lav / middels / høy', client.get(imported.location).text)
             before = store.read(key)
             added = client.post(settings, data=dict(csrf_token=csrf, version=before['version'],
-                                                    action='add_mat09'))
+                                                    action='add_lk20', preset='mat09-02'))
             self.assertEqual(added.status_code, 303)
             after = store.read(key)
             self.assertEqual(after['assessments'], before['assessments'])
@@ -123,3 +123,16 @@ class CourseSetupTest(unittest.TestCase):
             self.assertEqual(after['profile']['categories']['cross_curricular_themes'],
                              ['Demokrati og medborgerskap'])
             self.assertIn('Kjerneelementer', client.get(path).text)
+
+    def test_lk20_presets_add_three_categories_without_overwriting(self):
+        from server.studentdash.lk20_presets import PRESETS, add_classifications
+
+        for preset in PRESETS:
+            with self.subTest(preset=preset):
+                existing = dict(id='basic_skills', name='Min kategori', values=['Min verdi'])
+                course = dict(categories=[existing])
+                add_classifications(course, preset)
+                add_classifications(course, preset)
+                self.assertEqual(course['categories'][0], existing)
+                self.assertEqual(len(course['categories']), 3)
+                self.assertTrue(all(item['values'] for item in course['categories']))

@@ -21,14 +21,27 @@
 </form>
 </section>
 <section class="card">
-<h2>{{ tr('Mathematics 1T classifications', 'Klassifiseringer for Matematikk 1T') }}</h2>
-<p>{{ tr('Add core elements, basic skills and the cross-curricular theme from MAT09-02.', 'Legg til kjerneelementer, grunnleggende ferdigheter og det tverrfaglige temaet fra MAT09-02.') }}
-<a href="https://www.udir.no/lk20/mat09-02?lang=nob">{{ tr('Curriculum at Udir', 'Læreplanen hos Udir') }}</a></p>
+<h2>{{ tr('LK20 classifications', 'LK20-klassifiseringer') }}</h2>
+<p>{{ tr('Add missing categories from the selected curriculum. Existing categories and tags are kept.', 'Legg til kategoriene som mangler fra valgt læreplan. Eksisterende kategorier og oppgavemerker beholdes.') }}</p>
 <form method="post">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 <input type="hidden" name="version" value="{{ doc.version }}">
-<button name="action" value="add_mat09">{{ tr('Add 1T classifications in Norwegian', 'Legg til 1T-klassifiseringer') }}</button>
+<label>{{ tr('Subject', 'Fag') }}
+<select name="preset" id="lk20-preset" required><option value="">{{ tr('Choose an LK20 subject', 'Velg et LK20-fag') }}</option>
+{% for key, (name, code) in presets.items() %}<option value="{{ key }}" data-code="{{ code }}"{% if request.form.get('preset') == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+</select></label>
+<p><a id="lk20-source" href="https://www.udir.no/lk20/">{{ tr('Curriculum at Udir', 'Læreplanen hos Udir') }}</a></p>
+<button name="action" value="add_lk20">{{ tr('Add classifications in Norwegian', 'Legg til klassifiseringer') }}</button>
 </form>
+<script>
+const lk20 = document.getElementById('lk20-preset');
+function updateLk20Source() {
+  const code = lk20.selectedOptions[0]?.dataset.code;
+  document.getElementById('lk20-source').href = 'https://www.udir.no/lk20/' + (code ? code + '?lang=nob' : '');
+}
+lk20.addEventListener('change', updateLk20Source);
+updateLk20Source();
+</script>
 </section>
 <section class="card">
 <h2>{{ tr('Reuse this course in a new class', 'Bruk faget i en ny klasse') }}</h2>
