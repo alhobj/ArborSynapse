@@ -1,7 +1,7 @@
 {% extends 'entry_base.html' %}
 {% block body %}
 <h1>Opprett klasse fra AI Skill Trees</h1>
-<p>Velg et publisert fagkart. Opprettelsen krever nettforbindelse.</p>
+<p>De ferdige fagkartene er hentet fra Vidar Skogvoll sin side <a href="https://aiskilltrees.com/trees/">AI Skill Trees</a>. Opprettelsen krever nettforbindelse.</p>
 <form method="post" class="card">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 <label>Fagkart

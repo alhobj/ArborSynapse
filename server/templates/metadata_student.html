@@ -25,11 +25,11 @@
   <a href="#report-overview">← {{ tr('Assessment history', 'Vurderingshistorikk') }}</a>
   <h2 tabindex="-1">{{ assessment.name }}</h2>
   <p>{{ assessment.date }}{% if assessment.grade is not none %} · {{ tr('Suggested grade', 'Forslag til karakter') }} {{ assessment.grade }}{% endif %}</p>
-  <div class="scroll"><table><thead><tr><th>{{ 'Oppgave' if nb else 'Question' }}</th><th>{{ 'Poeng' if nb else 'Marks' }}</th><th>Status</th><th>{{ 'Klassifisering' if nb else 'Classification' }}</th></tr></thead><tbody>
+  <div class="scroll"><table><thead><tr><th>{{ 'Oppgave' if nb else 'Question' }}</th><th>{{ 'Resultat' if nb else 'Result' }}</th><th>Status</th><th>{{ 'Klassifisering' if nb else 'Classification' }}</th></tr></thead><tbody>
   {% for question in reports[0].report.questions | selectattr('assessment_id', 'equalto', assessment.id) %}
     <tr><td><strong>{{ question.number }}</strong>{% if question.text %}<div class="question-text">{{ question.text }}</div>{% endif %}</td><td>{% if question.mode == 'points' %}{{ '%g'|format(question.score) if question.score is not none else '—' }} / {{ '%g'|format(question.maximum) }}
 {% elif question.mode == 'level' %}{{ {'low':tr('Low','Lav'), 'medium':tr('Medium','Middels'), 'high':tr('High','Høy')}.get(question.feedback, '—') }}
-{% else %}{{ question.feedback or '—' }}{% endif %}</td><td>{{ {'graded':'Vurdert','absent':'Fravær','exempt':'Fritatt','missing':'Mangler','pending':'Ikke vurdert'}.get(question.status, question.status) if nb else question.status|capitalize }}</td>
+{% else %}{{ question.feedback or '—' }}{% endif %}</td><td>{{ {'graded':'Vurdert','recorded':'Registrert','absent':'Fravær','exempt':'Fritatt','missing':'Mangler','pending':'Ikke vurdert'}.get(question.status, question.status) if nb else question.status|capitalize }}</td>
       <td>{% if question.curriculum or question.classifications or question.action_verb or question.scope %}
         <dl class="question-classification">
           {% if question.curriculum %}<dt>{{ 'Læreplan' if nb else 'Curriculum' }}</dt><dd>{{ question.curriculum|join(' · ') }}</dd>{% endif %}

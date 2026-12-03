@@ -18,7 +18,7 @@
 <header><div>
 <a href="{{ back }}">← {{ t('Back to class','Tilbake til klassen') if editor else t('Assessment report','Vurderingsrapport') }}</a>
 <h1>{{ curriculum.label }}</h1>
-{% if curriculum.external_source %}<p><a href="{{ curriculum.external_source.url }}">AI Skill Trees</a> · {{ curriculum.external_source.author }} · {{ curriculum.external_source.license }}</p>{% endif %}
+
 {% if curriculum.textbook %}<p>{{ curriculum.textbook }}</p>{% endif %}
 </div><button id="theme" type="button" aria-pressed="false">{{ t('Dark mode','Mørk modus') }}</button></header>
 {% macro branches(items) %}
@@ -58,6 +58,9 @@
 </section>
 <aside class="panel" id="inspector" aria-live="polite"></aside>
 </div>
+{% if curriculum.external_source %}
+<footer style="margin-top:1.5rem"><small>{{ t('Source', 'Kilde') }} · <a href="{{ curriculum.external_source.url }}">AI Skill Trees</a>{% if curriculum.external_source.author %} · {{ curriculum.external_source.author }}{% endif %}{% if curriculum.external_source.license %} · {{ curriculum.external_source.license }}{% endif %}</small></footer>
+{% endif %}
 </main>
 <script>
 const nodes = {{ nodes|tojson }};
