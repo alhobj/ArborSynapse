@@ -13,8 +13,8 @@ if errorlevel 1 (
 if errorlevel 1 (
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
 )
-echo Aapne http://127.0.0.1:5000 i nettleseren.
-".venv\Scripts\python.exe" run.py || goto failed
+
+".venv\Scripts\python.exe" run.py --open-browser || goto failed
 exit /b 0
 :failed
 echo ArborSynapse kunne ikke starte. Kontroller at Python 3.10 eller nyere er installert.

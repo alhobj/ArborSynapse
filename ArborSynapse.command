@@ -11,5 +11,4 @@ fi
 if ! .venv/bin/python -c 'import flask, openpyxl, docx, pypdf, waitress' >/dev/null 2>&1; then
     .venv/bin/python -m pip install -r requirements.txt
 fi
-echo 'Åpne http://127.0.0.1:5000 i nettleseren.'
-exec .venv/bin/python run.py
+exec .venv/bin/python run.py --open-browser
