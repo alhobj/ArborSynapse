@@ -27,7 +27,11 @@ Når programmet kjører, hjelp meg å opprette en fiktiv klasse og prøve
 
 Installer **Python 3.10 eller nyere**. På Windows velger du **Add Python to PATH** hvis installasjonsprogrammet viser det valget. [Last ned Python](https://www.python.org/downloads/).
 
-På prosjektsiden velger du **Code → Download ZIP** og pakker ut filen. Åpne den utpakkede mappen i VS Code og velg **Terminal → Ny terminal**. Terminalen skal stå i mappen som inneholder `run.py` og `requirements.txt`. [Åpne ArborSynapse på GitHub](https://github.com/alhobj/ArborSynapse).
+Last ned [prototypen som ZIP](https://github.com/alhobj/ArborSynapse/archive/refs/heads/aiskilltrees.zip) og pakk ut hele mappen.
+
+**På Windows:** Dobbeltklikk på **ArborSynapse.exe** i mappen sammen med `run.py`. Ved første oppstart installerer programmet nødvendige Python-pakker. Når alt er klart, åpnes ArborSynapse i nettleseren. Programvinduet har knappene **Åpne i nettleseren** og **Avslutt**. Du kan lukke og åpne nettleseren igjen mens programmet kjører. Bruk **Avslutt** for å stoppe serveren.
+
+**Alternativ oppstart fra terminalen:** Åpne den utpakkede mappen i VS Code og velg **Terminal → Ny terminal**. Terminalen skal stå i mappen som inneholder `run.py` og `requirements.txt`. [Åpne ArborSynapse på GitHub](https://github.com/alhobj/ArborSynapse).
 
 Kjør én linje om gangen. De to første linjene trengs ved første oppstart. Bruk den siste linjen når du vil starte programmet igjen.
 
