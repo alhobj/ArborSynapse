@@ -1,3 +1,4 @@
+{% include 'teacher_layout.html' %}
 <style>
 .teacher-navigation{display:flex;align-items:center;gap:.2rem;overflow-x:auto;max-width:100%;white-space:nowrap;background:white;border:1px solid #d7e3e4;border-radius:10px;margin-bottom:1.2rem;padding:.3rem;scrollbar-width:thin}
 .teacher-navigation a{flex-shrink:0;color:#18564f;text-decoration:none;padding:.55rem .7rem;border-radius:6px;font-size:.95rem}
@@ -14,7 +15,7 @@
 <nav class="teacher-navigation" aria-label="Teacher navigation">
 <a href="{{ url_for('welcome') }}" class="brand"{% if request.endpoint == "welcome" %} aria-current="page"{% endif %}>{% include "brand.svg" %}<strong>ArborSynapse</strong></a>
 {% if config.get('ARBOR_DEMO') %}<strong>Fictional sandbox</strong>{% endif %}
-{% for section, label, href in teacher_nav %}<a href="{{ href }}" {% if not nav_class and section != "classes" %}data-needs-class{% endif %} {% if teacher_section == section and request.endpoint not in ("entry.setup", "entry.custom_setup") %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% for section, label, href in teacher_nav %}<a href="{{ href }}" {% if not nav_class and section != "classes" %}data-needs-class{% endif %} {% if teacher_section == section and request.endpoint not in ("welcome", "entry.setup", "entry.custom_setup") %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 {% if nav_class %}<a class="current-class" href="{{ url_for('entry.class_page', key=nav_class.id) }}" title="Return to class overview: {{ nav_class.name }}">{{ nav_class.name }}</a>{% endif %}
 </nav>
 
