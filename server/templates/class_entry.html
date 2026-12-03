@@ -102,4 +102,14 @@
 <section class="card" id="assessments"><h2>{{ tr('Assessments', 'Vurderinger') }}</h2>
 <form method="get"><input type="hidden" name="section" value="{{ teacher_section }}"><label>{{ tr('Assessment type', 'Vurderingstype') }}<select aria-label="{{ tr('Assessment type', 'Vurderingstype') }}" name="assessment_type"><option value="">{{ tr('All types', 'Alle typer') }}</option><option value="assessment" {{ 'selected' if request.args.get('assessment_type') == 'assessment' else '' }}>{{ tr('Assessment', 'Vurdering') }}</option><option value="exit_ticket" {{ 'selected' if request.args.get('assessment_type') == 'exit_ticket' else '' }}>{{ tr('Exit ticket', 'Utgangsbillett') }}</option></select></label><button>{{ tr('Filter assessments', 'Filtrer vurderinger') }}</button></form>
 {% for a in visible_assessments %}<article><h3>{{ a.name }}</h3><p>{{ tr('Exit ticket', 'Utgangsbillett') if a.get('assessment_type') == 'exit_ticket' else tr('Assessment', 'Vurdering') }} · {{ a.date }} · {{ a.questions|length }} {{ tr('questions', 'oppgaver') }}</p><div class="actions"><a href="{{ url_for('entry.scores', key=doc.id, aid=a.id) }}">{{ tr('Enter / edit scores', 'Registrer eller rediger poeng') }}</a><a href="{{ url_for('entry.edit', key=doc.id, aid=a.id) }}">{{ tr('Edit questions & classifications', 'Rediger oppgaver og klassifiseringer') }}</a><a href="{{ url_for('index', assessment=a.id, class_key=doc.id) }}">{{ tr('View overview', 'Se oversikten') }}</a></div></article>{% else %}<p>{{ tr('No assessments yet.', 'Ingen vurderinger ennå.') }}</p>{% endfor %}</section>
+{% if tag_totals %}
+<details class="card"><summary>Klasseresultater på tvers av vurderinger</summary>
+<table><thead><tr><th>Kategori</th><th>Emneknagg</th><th>Poeng</th><th>Vurderinger</th></tr></thead><tbody>
+{% for (category, label), row in tag_totals %}
+<tr><td>{{ doc.profile.get('category_options', {}).get(category, {}).get('label', category) }}</td>
+<td>{{ label }}</td><td>{{ '%g'|format(row.score) }} / {{ '%g'|format(row.maximum) }}</td><td>{{ row.assessments|length }}</td></tr>
+{% endfor %}
+</tbody></table>
+</details>
+{% endif %}
 {% endblock %}

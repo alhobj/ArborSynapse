@@ -2,6 +2,27 @@
 {% block body %}
 <p><a href="{{ url_for('entry.class_page', key=doc.id) }}">← {{ tr('Back to class', 'Tilbake til klassen') }}</a></p>
 <h1>{{ tr('Course settings', 'Faginnstillinger') }} · {{ doc.name }}</h1>
+{% if doc.profile.curriculum.external_source %}
+<section class="card">
+<h2>Fagkart fra AI Skill Trees</h2>
+{% set source = doc.profile.curriculum.external_source %}
+<a href="{{ source.url }}">Åpne kilden</a>
+{% if source.updated %}<p>Kildedato: {{ source.updated }}</p>{% endif %}
+{% if source.revision %}<p>Versjon: <code>{{ source.revision[:12] }}</code></p>{% endif %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<input type="hidden" name="version" value="{{ doc.version }}">
+<button name="action" value="check_tree">Se endringer i kilden</button>
+{% if tree_update %}
+{% for label, items in [('Nye emner', tree_update.added), ('Fjernede emner', tree_update.removed), ('Endrede emner', tree_update.changed)] %}
+<p>{{ label }} ({{ items|length }}){% if items %} · {{ items|sort|join(', ') }}{% endif %}</p>
+{% endfor %}
+<input type="hidden" name="revision" value="{{ tree_update.revision }}">
+<button name="action" value="update_tree">Bruk denne versjonen</button>
+{% endif %}
+</form>
+</section>
+{% endif %}
 {% if saved %}<p role="status">{{ tr('Saved.', 'Lagret.') }}</p>{% endif %}
 <section class="card">
 <h2>{{ tr('Edit course structure and classifications', 'Rediger fagkart og klassifiseringer') }}</h2>

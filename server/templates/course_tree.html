@@ -62,6 +62,7 @@
 <script>
 const nodes = {{ nodes|tojson }};
 const evidence = new Map(Object.entries({{ evidence|tojson }}));
+const practice = new Map(Object.entries({{ practice|default({})|tojson }}));
 const questions = new Map(Object.entries({{ questions|tojson }}));
 const covered = new Set({{ covered|tojson }});
 const nb = document.documentElement.lang === 'nb';
@@ -155,10 +156,29 @@ function showDetails() {
   inspector.append(label);
   inspector.append(el('p', tr('Save changes under Classroom coverage.','Lagre endringene under Gjennomgåtte emner.')));
  } else if (covered.has(node.id)) inspector.append(el('p', tr('Covered in class','Gjennomgått i timen')));
+ if (editor) {
+  const form = el('form');
+  form.method = 'post';
+  for (const [name, value] of Object.entries({action: 'practice', node: node.id,
+   csrf_token: {{ csrf_token|default('')|tojson }}, version: {{ version|default('')|tojson }}})) {
+   const input = el('input');
+   Object.assign(input, {type: 'hidden', name, value});
+   form.append(input);
+  }
+  const label = el('label', tr('Practice suggestion', 'Forslag til øving'));
+  const note = el('textarea');
+  Object.assign(note, {name: 'practice', maxLength: 1500, value: practice.get(node.id) || ''});
+  label.append(note);
+  form.append(label, el('button', tr('Save practice suggestion', 'Lagre øvingsforslag')));
+  inspector.append(form);
+ } else if (practice.has(node.id)) {
+  inspector.append(el('h3', tr('Next practice', 'Forslag til øving')), el('p', practice.get(node.id)));
+ }
  for (const reference of [node.description, node.reference, node.book_reference]) {
   if (reference) inspector.append(el('p', reference));
  }
  for (const [label, ids] of [[tr('Prerequisites','Forkunnskaper'), node.prerequisites],
+                             [tr('Leads to','Bygger videre på dette'), [...index.values()].filter(item => item.node.prerequisites.includes(node.id)).map(item => item.node.id)],
                              [tr('Subtopics','Underemner'), node.children.map(child => child.id)]]) {
   if (!ids.length) continue;
   inspector.append(el('h3', label));
@@ -171,9 +191,12 @@ function showDetails() {
   inspector.append(list);
  }
  const assessments = new Map();
+ const results = questions.get(node.id) || [];
+ if (results.length) inspector.append(el('p', results.length + tr(' assessed questions',' vurderte oppgaver')));
  for (const result of questions.get(node.id) || []) {
-  if (!assessments.has(result.assessment)) assessments.set(result.assessment, []);
-  assessments.get(result.assessment).push(result);
+  const title = [result.assessment, result.date].filter(Boolean).join(' · ');
+  if (!assessments.has(title)) assessments.set(title, []);
+  assessments.get(title).push(result);
  }
  for (const [title, results] of assessments) {
   inspector.append(el('h3', title));

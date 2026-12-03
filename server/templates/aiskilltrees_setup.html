@@ -4,6 +4,7 @@
 <p>Velg et publisert fagkart. Opprettelsen krever nettforbindelse.</p>
 <form method="post" class="card">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<label>Søk etter fagkart <input type="search" id="tree-search"></label>
 <label>Fagkart
 <select name="tree" required>
 <option value="">Velg et fagkart</option>
@@ -14,6 +15,21 @@
 <label>Klassenavn <input name="name" value="{{ request.form.get('name', '') }}" required></label>
 <label>Elevliste, ett navn per linje <textarea name="roster" rows="5" required>{{ request.form.get('roster', '') }}</textarea></label>
 <label>Karakterskala <select name="grade_scale"><option value="6">1–6</option><option value="7">1–7</option><option value="0">Uten karakterer</option></select></label>
+<button name="action" value="preview" formnovalidate {% if not choices %}disabled{% endif %}>Forhåndsvis fagkart</button>
 <button {% if not choices %}disabled{% endif %}>Opprett klasse</button>
 </form>
+<script>
+const tree = document.querySelector('select[name=tree]');
+document.querySelector('#tree-search').addEventListener('input', event => {
+  const query = event.target.value.trim().toLocaleLowerCase();
+  for (const option of tree.options) option.hidden = Boolean(option.value && !option.textContent.toLocaleLowerCase().includes(query));
+  if (tree.selectedOptions[0]?.hidden) tree.value = '';
+});
+</script>
+{% macro topics(nodes) %}
+<ul>{% for node in nodes %}<li>{{ node.label }}{% if node.description %} · {{ node.description }}{% endif %}
+{% if node.prerequisites %}<small> · Forkunnskaper: {{ node.prerequisites|join(', ') }}</small>{% endif %}
+{% if node.children %}<details><summary>{{ node.children|length }} underemner</summary>{{ topics(node.children) }}</details>{% endif %}</li>{% endfor %}</ul>
+{% endmacro %}
+{% if preview %}<section class="card"><h2>Forhåndsvisning</h2>{{ topics(preview) }}</section>{% endif %}
 {% endblock %}

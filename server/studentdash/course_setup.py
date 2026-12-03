@@ -172,7 +172,8 @@ def editable_course(profile):
 def check_course_update(doc, profile):
     """Keep historical evidence resolvable by stable topic and category IDs."""
     allowed = node_index(profile['curriculum'])
-    used = set(doc.get('learning', {}).get('covered_course_topics', []))
+    learning = doc.get('learning', {})
+    used = set(learning.get('covered_course_topics', [])) | set(learning.get('course_practice', {}))
     for assessment in doc['assessments']:
         for question in assessment['questions']:
             used.update(question.get('curriculum_nodes', []))

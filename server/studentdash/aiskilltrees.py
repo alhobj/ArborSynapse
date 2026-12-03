@@ -1,6 +1,7 @@
 """Load published trees directly from the AI Skill Trees catalogue."""
 import csv
 from functools import lru_cache
+import hashlib
 import io
 import json
 import re
@@ -31,12 +32,13 @@ def load_profile(slug, language):
     if entry is None:
         raise EntryError('Velg et fagkart fra AI Skill Trees.')
     nodes, groups, descriptions = [], {}, {}
-    for row in csv.DictReader(io.StringIO(download(slug + '/tree.csv'))):
+    content = download(slug + '/tree.csv')
+    for row in csv.DictReader(io.StringIO(content)):
         if row['type'] not in {'concept', 'skill', 'fact'}:
             continue
         topic = row['topic'].strip()
         if topic and topic not in groups:
-            groups[topic] = 'aiskilltrees.group.' + str(len(groups) + 1)
+            groups[topic] = 'aiskilltrees.group.' + hashlib.sha256(topic.encode()).hexdigest()[:16]
         nodes.append(dict(id=row['id'], title=row['name'], parent=groups.get(topic),
                           prerequisites=[item.strip() for item in row['depends_on'].split(';')
                                          if item.strip()]))
@@ -45,7 +47,9 @@ def load_profile(slug, language):
     profile = parse_course(json.dumps(dict(schema=COURSE_SCHEMA, nodes=parents + nodes)),
                            entry['title'], '', language)
     curriculum = profile['curriculum']
-    curriculum['external_source'] = dict(url=BASE + slug + '/', author=entry.get('author', ''),
+    curriculum['external_source'] = dict(url=BASE + slug + '/', slug=slug,
+                                         revision=hashlib.sha256(content.encode()).hexdigest(),
+                                         updated=entry.get('updated', ''), author=entry.get('author', ''),
                                          license=entry.get('license', ''))
     for node in curriculum['nodes']:
         node['description'] = descriptions.get(node['id'], '')

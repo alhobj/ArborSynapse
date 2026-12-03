@@ -17,7 +17,7 @@ def prompt(doc, assessment_type='assessment'):
     levels = level_settings(doc)
     example = dict(schema=SCHEMA, class_id=doc['id'], assessment_id=None,
         confidence=dict(enabled=True, min=1, max=5), assessment_type=assessment_type, name='Assessment name', date=date.today().isoformat(), questions=[dict(number='1a', marks=1 if assessment_type == 'exit_ticket' else 2,
-        tags={c: [] for c in profile['categories']}, curriculum_nodes=[], scope=levels['single'], name='')])
+        tags={c: [] for c in profile['categories']}, curriculum_nodes=[], scope=levels['single'], name='', mapping_reason='')])
     nodes = curriculum_nodes(profile)
     chemistry = (profile.get('curriculum') or {}).get('id') == 'chemistry-2025'
     statement_guidance = (
@@ -80,6 +80,7 @@ def prompt(doc, assessment_type='assessment'):
             'hvis en av verdiene er konfigurert. Bruk bare verdier fra listen. '
             'Vurder hver kategori ut fra hva eleven må vise. Merk for eksempel forsøksplanlegging bare '
             'hvis eleven faktisk må planlegge et forsøk. La kategorier uten grunnlag stå tomme. '
+            'Forklar kort i mapping_reason hvorfor den valgte noden passer, eller hvorfor ingen node passer. '
             'Gå over oppgaver uten fagkartkobling og uten handlingsverb en gang til før du svarer. '
             'Sett scope til en tom streng hvis klassen mangler nivåvalg. '
             'Bruk gjerne et kort oppgavenavn. Utelat full oppgavetekst, fasit og elevopplysninger. '
@@ -176,7 +177,7 @@ def parse(raw, key):
     if not isinstance(questions, list) or not 1 <= len(questions) <= 200:
         raise EntryError('Include 1–200 individually scored questions.')
     for i, q in enumerate(questions, 1):
-        if not isinstance(q, dict) or set(q) - {'number', 'marks', 'tags', 'curriculum_nodes', 'scope', 'name', 'mode'}:
+        if not isinstance(q, dict) or set(q) - {'number', 'marks', 'tags', 'curriculum_nodes', 'scope', 'name', 'mode', 'mapping_reason', 'mapping_review'}:
             raise EntryError(f'Question {i}: include only number, marks, tags, curriculum_nodes, scope, optional name and optional mode.')
         if not isinstance(q.get('number'), str) or not isinstance(q.get('name', ''), str) or not isinstance(q.get('scope', ''), str):
             raise EntryError(f'Question {i}: label, optional name and scope must be text.')
@@ -185,6 +186,9 @@ def parse(raw, key):
         tags = q.setdefault('tags', {})
         if not isinstance(tags, dict) or any(not isinstance(v, list) or any(not isinstance(t, str) for t in v) for v in tags.values()):
             raise EntryError(f'Question {i}: tags must map categories to arrays of text values.')
+        if q.get('mapping_review', '') not in ('', 'unlinked', 'missing_topic'):
+            raise EntryError('Choose a valid curriculum review status.')
+        q['mapping_reason'] = text(q.get('mapping_reason', ''), 'Mapping reason', 500)
         nodes = q.setdefault('curriculum_nodes', [])
         if not isinstance(nodes, list) or any(not isinstance(n, str) for n in nodes):
             raise EntryError(f'Question {i}: curriculum_nodes must contain configured node IDs.')
@@ -225,7 +229,7 @@ def proposal(doc, payload):
                 raise EntryError(f'Question {raw["number"]}: {category} permits only one tag.')
             if values:
                 tags[category] = list(dict.fromkeys(values))
-        links = raw.get('curriculum_nodes') or previous.get('curriculum_nodes', [])
+        links = [] if raw.get('mapping_review') else (raw.get('curriculum_nodes') or previous.get('curriculum_nodes', []))
         name = text(raw.get('name', ''), 'Short question name', 200)
         questions.append(dict(id=previous.get('id'), number=raw['number'], marks=raw.get('marks'), mode=raw.get('mode', previous.get('mode', 'points')),
             text=previous.get('text', name), tags=tags, curriculum_nodes=links,

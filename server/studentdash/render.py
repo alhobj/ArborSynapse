@@ -242,11 +242,13 @@ def course_tree_files(data, sid, report_name):
         question = data.questions[result.question_id]
         for node_id in data.question_curriculum.get(question.id, []):
             questions.setdefault(node_id, []).append(dict(
-                assessment=data.assessments[result.assessment_id].name, number=question.number,
+                assessment=data.assessments[result.assessment_id].name,
+                date=data.assessments[result.assessment_id].date.isoformat(), number=question.number,
                 score=result.score, maximum=question.marks))
     return {'course-tree.html': template_environment().get_template('course_tree.html').render(
         curriculum=curriculum, nodes=course_nodes(curriculum), back=quote(report_name),
         evidence=evidence_by_node(data, sid), questions=questions,
+        practice=data.learning_settings.get('course_practice', {}),
         covered=data.learning_settings.get('covered_course_topics', []),
         node_labels={node['id']: node['label'] for node in curriculum['nodes']})}
 
@@ -379,6 +381,7 @@ def generate_dashboards(config, include_examples=True):
         previous = json.loads(manifest_path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         previous = {}
+    changed_files = []
     with TemporaryDirectory(prefix='.studentdash-', dir=output) as staging:
         for name, content in {**assets, **pages}.items():
             target = output / name
@@ -391,6 +394,7 @@ def generate_dashboards(config, include_examples=True):
             temporary = Path(staging) / 'export'
             temporary.write_bytes(payload)
             temporary.replace(target)
+            changed_files.append(name)
     # Only remove obsolete generated filenames inside the explicitly configured output.
     current_names = {name.casefold() for name in pages}
     for name in previous.get('pages', {}):
@@ -410,6 +414,7 @@ def generate_dashboards(config, include_examples=True):
                     **saved_dashboard_paths(output, data.learning_settings.get('class_id')),
                     **(student_paths if data.learning_settings.get('class_based') else {}),
                 },
+                'changed_files': sorted(changed_files),
                 'pages': {name: hashlib.sha256(html.encode('utf-8')).hexdigest() for name, html in pages.items()}}
     with TemporaryDirectory(prefix='.studentdash-', dir=output) as staging:
         staged_manifest = Path(staging) / 'generation.json'
