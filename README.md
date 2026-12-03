@@ -49,7 +49,7 @@ python3 -m venv .venv
 ./.venv/bin/python run.py
 ```
 
-La terminalen stå åpen mens du bruker programmet. [Åpne fagoppsettet i nettleseren](http://127.0.0.1:5000/setup).
+La terminalen stå åpen mens du bruker programmet. [Åpne fagoppsettet i nettleseren](http://127.0.0.1:5001/setup).
 
 ### 2. Velg et fagkart og opprett en klasse
 

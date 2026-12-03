@@ -11,7 +11,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--open-browser', action='store_true')
     args = parser.parse_args()
-    host, port = '127.0.0.1', 5000
+    host, port = '127.0.0.1', 5001
     address = f'http://{host}:{port}/'
     with make_server(host, port, create_app(), threaded=True) as server:
         print(f'ArborSynapse: {address}', flush=True)
