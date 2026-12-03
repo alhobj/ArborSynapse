@@ -36,7 +36,7 @@ const metadataOriginal = {{ payload|tojson }};
 const form = document.querySelector('#metadata-form');
 function editedMetadata() {
   const result = structuredClone(metadataOriginal);
-  result.assessment_type = document.querySelector('#metadata-type').value;
+  result.assessment_type = document.getElementById('metadata-form').elements.namedItem('assessment_type').value;
   result.name = document.querySelector('#metadata-name').value;
   result.date = document.querySelector('#metadata-date').value;
   result.questions = [...document.querySelectorAll('.metadata-question')].map(row => {
