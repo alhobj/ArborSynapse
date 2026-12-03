@@ -57,4 +57,5 @@ def register_navigation(app, store):
             ('settings', tr('Settings', 'Innstillinger'), url_for('portability.transfer', class_key=key or '')),
         ]
         return dict(language=language, local_error=partial(translate_error, language), tr=tr, teacher_nav=links, teacher_section=section, nav_class=doc,
-                    nav_levels=settings(doc) if doc else None)
+                    nav_levels=settings(doc) if doc else None,
+                    nav_has_classes=bool(doc or store.list()))

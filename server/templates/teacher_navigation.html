@@ -5,10 +5,33 @@
 .teacher-navigation a:focus-visible{outline:3px solid #2687af;outline-offset:-3px}
 .teacher-navigation .current-class{margin-left:auto;max-width:16rem;overflow:hidden;text-overflow:ellipsis;border-left:1px solid #d7e3e4}
 @media(max-width:600px){.teacher-navigation a{padding:.55rem .6rem}.teacher-navigation .current-class{max-width:10rem}}
+.teacher-navigation-notice{margin:-.7rem 0 1.2rem;padding:.55rem .8rem;color:#603c13;background:#fff5e3;border:1px solid #ead4ac;border-radius:8px}
+.teacher-navigation-notice a{margin-inline-start:.5rem;color:inherit;font-weight:650}
+.teacher-navigation-notice:not([hidden]){animation:nav-drop .18s ease-out}
+@keyframes nav-drop{from{opacity:0;transform:translateY(-.35rem)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.teacher-navigation-notice{animation:none!important}}
 </style>
 <nav class="teacher-navigation" aria-label="Teacher navigation">
 <a href="{{ url_for('welcome') }}" class="brand"{% if request.endpoint == "welcome" %} aria-current="page"{% endif %}>{% include "brand.svg" %}<strong>ArborSynapse</strong></a>
 {% if config.get('ARBOR_DEMO') %}<strong>Fictional sandbox</strong>{% endif %}
-{% for section, label, href in teacher_nav %}<a href="{{ href }}" {% if teacher_section == section and request.endpoint not in ("entry.setup", "entry.custom_setup") %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% for section, label, href in teacher_nav %}<a href="{{ href }}" {% if not nav_class and section != "classes" %}data-needs-class{% endif %} {% if teacher_section == section and request.endpoint not in ("entry.setup", "entry.custom_setup") %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 {% if nav_class %}<a class="current-class" href="{{ url_for('entry.class_page', key=nav_class.id) }}" title="Return to class overview: {{ nav_class.name }}">{{ nav_class.name }}</a>{% endif %}
 </nav>
+
+{% if not nav_class and teacher_nav %}
+<div class="teacher-navigation-notice" id="teacher-navigation-notice" hidden>
+<span role="status" id="teacher-navigation-message"></span>
+{% if nav_has_classes %}<a href="{{ url_for('entry.classes') }}">{{ tr('My classes', 'Mine klasser') }}</a>
+{% else %}<a href="{{ url_for('entry.setup') }}">{{ tr('Set up a course', 'Sett opp et fag') }}</a>{% endif %}
+</div>
+<script>
+document.querySelectorAll('.teacher-navigation [data-needs-class]').forEach(link => {
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    document.getElementById('teacher-navigation-notice').hidden = false;
+    document.getElementById('teacher-navigation-message').textContent = {{ (tr('Choose a class first.', 'Velg en klasse først.') if nav_has_classes else tr('Create a class first.', 'Opprett en klasse først.'))|tojson }};
+  });
+});
+</script>
+{% endif %}
