@@ -1,62 +1,69 @@
 # GenArborSynapse
 
-A local teacher workspace for building a curriculum, assessing learners, and
-exporting individual offline reports for any subject. Reuses ArborSynapse's
-class, assessment, classification, score entry and reporting code.
+GenArborSynapse er et lokalt lærer­verktøy som kobler læreplan, vurderingsoppgaver og elevresultater. Hver elev kan få sin egen vurderingsrapport og et fagkart som viser hvilke oppgaver resultatene bygger på.
 
 ## Kom i gang på norsk
 
-GenArborSynapse kobler læreplanen, vurderingene og elevens resultater i et interaktivt fagkart. Programmet kjøres lokalt.
+### Vil du ha hjelp av KI? Kopier teksten nedenfor
 
-1. Installer Python 3.10 eller nyere, og klon prosjektet. Se oppstartskommandoene for Windows, macOS og Linux nedenfor.
-2. Åpne [fagoppsettet](http://127.0.0.1:5000/setup) og velg **Norsk bokmål**. Legg læreplanen og eventuelt lærebokas innholdsfortegnelse ved prompten fra oppsettet i KI-verktøyet. Lim JSON-svaret tilbake og kontroller emnene før du oppretter klassen.
-3. Opprett eller importer en vurdering. Velg poeng, lav/middels/høy eller teksttilbakemelding per oppgave, og registrer resultater.
-4. Merk gjennomgåtte emner i fagkartet. Velg **Generer elevrapporter** for å få én mappe per elev med vurderingsrapport og fagkart. HTML-filene kan åpnes uten nett etter eksport.
+```text
+Hjelp meg å installere og starte GenArborSynapse på min egen maskin.
+Prosjektet ligger på https://github.com/alhobj/GenArborSynapse.
 
-Ved utprøving kan du bruke en fiktiv elevliste. Importpromptene brukes med læreplaner og oppgaver. Elevlisten og resultatene lagres lokalt.
+Begynn med å spørre om jeg bruker Windows, macOS eller Linux.
+Gi meg ett steg om gangen og vent til jeg har prøvd det. Forklar
+hvor jeg skal klikke, hvor jeg skal lime inn en kommando, og hva
+jeg skal se hvis steget virker. Jeg kan være ny til både Python og Git.
 
-## Start
+Hjelp meg å sjekke om Python er installert, laste ned prosjektet,
+installere det programmet trenger og åpne fagoppsettet i nettleseren.
+Hvis noe feiler, be om feilmeldingen og hjelp meg med den før vi går videre.
 
-Install Python 3.10 or newer. In this folder run:
-
-```sh
-python -m venv .venv
+Når programmet kjører, hjelp meg å opprette en fiktiv klasse og prøve
+én vurdering. Bruk bare fiktive elevnavn og resultater i denne samtalen.
 ```
 
-On Windows:
+### 1. Last ned og start programmet
+
+Installer **Python 3.10 eller nyere**. På Windows velger du **Add Python to PATH** hvis installasjonsprogrammet viser det valget. [Last ned Python](https://www.python.org/downloads/).
+
+På prosjektsiden velger du **Code → Download ZIP** og pakker ut filen. Åpne den utpakkede mappen i VS Code og velg **Terminal → Ny terminal**. Terminalen skal stå i mappen som inneholder `run.py` og `requirements.txt`. [Åpne GenArborSynapse på GitHub](https://github.com/alhobj/GenArborSynapse).
+
+Kjør én linje om gangen. De to første linjene trengs ved første oppstart. Bruk den siste linjen når du vil starte programmet igjen.
+
+**Windows**
 
 ```powershell
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe run.py
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run.py
 ```
 
-On macOS or Linux:
+Hvis Windows ikke finner `py`, prøv `python -m venv .venv` som første linje.
+
+**macOS og Linux**
 
 ```sh
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python run.py
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python run.py
 ```
 
-Open [course setup](http://127.0.0.1:5000/setup). Choose English or Norsk bokmål,
-enter the subject, and optionally specify a textbook and give guidance about
-categories or topic divisions. Attach the syllabus and any textbook contents
-page in your AI tool with the prompt from setup. Paste its JSON into setup,
-review the hierarchy, source references, and categories, then create the class.
-The class roster stays in the local app.
+La terminalen stå åpen mens du bruker programmet. [Åpne fagoppsettet i nettleseren](http://127.0.0.1:5000/setup).
 
-Use **Import assessment** to generate a prompt that uses your course's topics
-and categories. Review the response, enter or paste scores, and use **Generate
-student dashboards**. Open the class's course tree to mark topics covered.
-Each student's folder contains the report and a linked offline course tree.
-Files are generated locally under `output/`; class data lives in `data/`.
+### 2. Lag et fagkart og opprett en klasse
 
-Setup, the course tree, assessment and score-entry controls, and key report headings
-support English and Norwegian Bokmål. Some inherited help text, validation messages,
-and secondary teacher screens are still English. The general
-course tree has searchable topic cards, optional prerequisite links, classroom coverage, and marks.
+1. Skriv inn fag og trinn, for eksempel **Naturfag Vg1**. Bokmål er valgt som standard. Du kan også legge inn læreboka du bruker.
+2. Trykk **Lag KI-prompt**. Kopier teksten til KI-verktøyet og legg ved læreplanen og eventuelt lærebokas innholdsfortegnelse.
+3. Lim inn JSON-svaret i fagoppsettet. Trykk **Forhåndsvis fagoppsettet**, og kontroller emner og kategorier før du oppretter klassen.
+4. Legg inn en fiktiv elevliste første gang du prøver. Under **Faginnstillinger → LK20-klassifiseringer** kan du legge til ferdige kategorier for fellesfagene på studiespesialisering.
 
-## Test
+### 3. Prøv en vurdering og lag en elevrapport
 
-```sh
-python -m unittest discover -s tests -v
-```
+1. Velg **Importer vurdering** i klassen. Kopier prompten til KI-verktøyet sammen med oppgavene. Lim inn svaret i programmet og kontroller forslagene til emner og klassifiseringer.
+2. Velg **poeng**, **lav/middels/høy** eller **teksttilbakemelding** per oppgave. Registrer resultatene i programmet.
+3. Merk emnene dere har gått gjennom i fagkartet. Trykk **Generer elevrapporter**. Du finner én mappe per elev i `output/`, med vurderingsrapport og fagkart som kan åpnes uten nett.
+
+Send læreplan og oppgaver til KI-verktøyet. Hold elevnavn, elevbesvarelser og resultater utenfor KI-samtalen. Klassedata lagres lokalt i `data/`.
+
+Deler av eldre visninger kan fortsatt ha engelsk tekst.
