@@ -18,6 +18,7 @@
 <header><div>
 <a href="{{ back }}">← {{ t('Back to class','Tilbake til klassen') if editor else t('Assessment report','Vurderingsrapport') }}</a>
 <h1>{{ curriculum.label }}</h1>
+{% if curriculum.external_source %}<p><a href="{{ curriculum.external_source.url }}">AI Skill Trees</a> · {{ curriculum.external_source.author }} · {{ curriculum.external_source.license }}</p>{% endif %}
 {% if curriculum.textbook %}<p>{{ curriculum.textbook }}</p>{% endif %}
 </div><button id="theme" type="button" aria-pressed="false">{{ t('Dark mode','Mørk modus') }}</button></header>
 {% macro branches(items) %}
@@ -154,7 +155,7 @@ function showDetails() {
   inspector.append(label);
   inspector.append(el('p', tr('Save changes under Classroom coverage.','Lagre endringene under Gjennomgåtte emner.')));
  } else if (covered.has(node.id)) inspector.append(el('p', tr('Covered in class','Gjennomgått i timen')));
- for (const reference of [node.reference, node.book_reference]) {
+ for (const reference of [node.description, node.reference, node.book_reference]) {
   if (reference) inspector.append(el('p', reference));
  }
  for (const [label, ids] of [[tr('Prerequisites','Forkunnskaper'), node.prerequisites],

@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from server.studentdash.metadata_assessment import SCHEMA
 from server.studentdash.config import Config
@@ -17,37 +18,34 @@ class CourseSetupTest(unittest.TestCase):
             app = create_app(Config(folder / 'unused.xlsx', folder / 'exports'))
             app.testing = True
             client = app.test_client()
-            self.assertIn('Sett opp et fag', client.get('/setup').text)
-            self.assertIn('Set up a course', client.get('/setup?language=en').text)
-            self.assertIn('Set up a course', client.get('/setup').text)
-            self.assertIn('Sett opp et fag', client.get('/setup?language=nb').text)
-            with client.session_transaction() as session:
-                csrf = session['csrf_token']
-            fields = dict(csrf_token=csrf, language='nb', subject='Historie',
-                          grade_scale='6', book='Lærebok i historie', name='Historie demo', roster='Elev A\nElev B')
-            prompt = client.post('/setup', data=dict(fields, action='prompt')).text
-            self.assertIn('Lag et fagkart for Historie på norsk bokmål', prompt)
-            self.assertNotIn('Elev A', prompt)
-            self.assertIn('Eksempel på emne', prompt)
-            self.assertIn('Læreplan, s. 4', prompt)
+            csv_data = 'id,type,topic,name,description,depends_on,aids,instruction\ncritical,skill,Kilder,Kildekritikk,Kritisk vurdering,,,\n'
+            catalog_data = json.dumps({'trees': [{'slug': 'history', 'title': 'Historie'}]})
+            from server.studentdash.aiskilltrees import catalogue
+            self.addCleanup(catalogue.cache_clear)
+            with patch('server.studentdash.aiskilltrees.download',
+                       side_effect=lambda path: catalog_data if path == 'catalog.json' else csv_data):
+                self.assertIn('Historie', client.get('/setup').text)
+                with client.session_transaction() as session:
+                    csrf = session['csrf_token']
+                fields = dict(csrf_token=csrf, tree='history', grade_scale='6',
+                              name='Historie demo', roster='Elev A\nElev B')
+                self.assertEqual(client.post('/setup', data=dict(fields, tree='outside')).status_code, 400)
+                imported_tree = client.post('/setup', data=fields)
+                self.assertEqual(imported_tree.status_code, 303)
+                self.assertIn('Kritisk vurdering', client.get(imported_tree.location + '/course-tree').text)
             raw = dict(schema='genarbor-course-v1',
                        nodes=[dict(id='sources', title='Kilder'),
                               dict(id='critical', parent='sources', title='Kildekritikk', code='K1.1')],
                        categories=[dict(id='verb', name='Handlingsverb', values=['Drøft']),
                                    dict(id='skills', name='Ferdigheter', values=['Vurdere kilder'])],
                        action_verb_category='verb')
-            invalid = dict(raw, nodes=[dict(id='cycle', title='Cycle', parent='cycle')])
-            self.assertEqual(client.post('/setup', data=dict(fields, action='review', raw=json.dumps(invalid))).status_code, 400)
-            preview = client.post('/setup', data=dict(fields, action='review', raw=json.dumps(raw)))
-            self.assertIn('Ferdigheter', preview.text)
-            created = client.post('/setup', data=dict(fields, action='create', raw=json.dumps(raw)))
-            self.assertEqual(created.status_code, 303)
-            key = created.location.rsplit('/', 1)[-1]
-            self.assertIn('Kildekritikk', client.get(created.location + '/course-tree').text)
-            self.assertIn('Importer vurdering', client.get(created.location).text)
+            from server.studentdash.course_setup import parse_course
             store = ClassStore(folder / 'entered_classes')
-            doc = store.read(key)
-            self.assertEqual(doc['profile']['grade_scale'], 6)
+            profile = parse_course(json.dumps(raw), 'Historie', '', 'nb')
+            profile['grade_scale'] = 6
+            doc = store.create('Historie demo', fields['roster'], profile)
+            key = doc['id']
+            class_url = '/classes/' + key
             sids = [student['id'] for student in doc['students']]
             aid = save_assessment(store, key, None, dict(
                 name='Kildeprøve', date='2026-12-01', participants=sids,
@@ -57,14 +55,14 @@ class CourseSetupTest(unittest.TestCase):
                            dict(number='2', mode='level', curriculum_nodes=['critical']),
                            dict(number='3', mode='text')]), doc['version'])
             save_scores(store, key, aid, [['2', 'Høy', 'God kildekritikk'], ['0', 'Lav', 'Øv på begrunnelser']], store.read(key)['version'])
-            scores = client.get(f'{created.location}/assessments/{aid}/scores')
+            scores = client.get(f'{class_url}/assessments/{aid}/scores')
             self.assertEqual(scores.status_code, 200)
             self.assertIn('Lagre resultater', scores.text)
             self.assertIn('value="Høy"', scores.text)
-            saved = client.post(created.location + '/course-tree', data={
+            saved = client.post(class_url + '/course-tree', data={
                 'csrf_token': csrf, 'version': store.read(key)['version'], 'covered': 'critical'})
             self.assertEqual(saved.status_code, 303)
-            settings = created.location + '/course-settings'
+            settings = class_url + '/course-settings'
             self.assertIn('Karakterskala', client.get(settings).text)
             version = store.read(key)['version']
             removed = dict(raw, nodes=[dict(id='sources', title='Kilder')])
@@ -77,11 +75,6 @@ class CourseSetupTest(unittest.TestCase):
                 raw=json.dumps(raw), grade_scale='6', grade_boundaries='0 20 35 50 65 80'))
             self.assertEqual(configured.status_code, 303)
             self.assertEqual(store.read(key)['profile']['grade_scale'], 6)
-            copied = client.post(settings, data=dict(csrf_token=csrf, action='reuse', name='Historie neste år', roster='Elev C'))
-            self.assertEqual(copied.status_code, 303)
-            cloned = store.read(copied.location.rsplit('/', 1)[-1])
-            self.assertEqual(cloned['assessments'], [])
-            self.assertEqual(cloned['profile']['grade_scale'], 6)
             generated = client.post('/generate?class_key=' + key, data={'csrf_token': csrf})
             self.assertEqual(generated.status_code, 303)
             trees = sorted((folder / 'exports').rglob('course-tree.html'))
@@ -103,7 +96,7 @@ class CourseSetupTest(unittest.TestCase):
             self.assertIn('Grafisk fagkart', trees[0].read_text(encoding='utf-8'))
             self.assertIn('Kildekritikk og tolkning', report)
             self.assertIn('Forslag til karakter 5', report)
-            path = created.location + '/import'
+            path = class_url + '/import'
             self.assertIn('Lag vurderingsmetadata', client.get(path).text)
             metadata = dict(schema=SCHEMA, class_id=key, name='Muntlig vurdering',
                             date='2026-12-02', questions=[dict(number='1', marks=None, mode='level')])

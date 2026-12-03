@@ -51,12 +51,9 @@ python3 -m venv .venv
 
 La terminalen stå åpen mens du bruker programmet. [Åpne fagoppsettet i nettleseren](http://127.0.0.1:5000/setup).
 
-### 2. Lag et fagkart og opprett en klasse
+### 2. Velg et fagkart og opprett en klasse
 
-1. Skriv inn fag og trinn, for eksempel **Naturfag Vg1**. Bokmål er valgt som standard. Du kan også legge inn læreboka du bruker.
-2. Trykk **Lag KI-prompt**. Kopier teksten til KI-verktøyet og legg ved læreplanen og eventuelt lærebokas innholdsfortegnelse.
-3. Lim inn JSON-svaret i fagoppsettet. Trykk **Forhåndsvis fagoppsettet**, og kontroller emner og kategorier før du oppretter klassen.
-4. Legg inn en fiktiv elevliste første gang du prøver. Under **Faginnstillinger → LK20-klassifiseringer** kan du legge til ferdige kategorier for fellesfagene på studiespesialisering.
+Velg et publisert fagkart fra AI Skill Trees i fagoppsettet. Appen henter katalogen og det valgte treet over nett. Oppgi klassenavn, karakterskala og elevliste. Ved utprøving bruker du fiktive navn.
 
 ### 3. Prøv en vurdering og lag en elevrapport
 

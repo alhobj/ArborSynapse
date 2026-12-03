@@ -1,0 +1,19 @@
+{% extends 'entry_base.html' %}
+{% block body %}
+<h1>Opprett klasse fra AI Skill Trees</h1>
+<p>Velg et publisert fagkart. Opprettelsen krever nettforbindelse.</p>
+<form method="post" class="card">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<label>Fagkart
+<select name="tree" required>
+<option value="">Velg et fagkart</option>
+{% for key, item in choices.items() %}
+<option value="{{ key }}"{% if request.form.get('tree') == key %} selected{% endif %}>{{ item.title }} · {{ key }}</option>
+{% endfor %}
+</select></label>
+<label>Klassenavn <input name="name" value="{{ request.form.get('name', '') }}" required></label>
+<label>Elevliste, ett navn per linje <textarea name="roster" rows="5" required>{{ request.form.get('roster', '') }}</textarea></label>
+<label>Karakterskala <select name="grade_scale"><option value="6">1–6</option><option value="7">1–7</option><option value="0">Uten karakterer</option></select></label>
+<button {% if not choices %}disabled{% endif %}>Opprett klasse</button>
+</form>
+{% endblock %}
