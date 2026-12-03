@@ -151,9 +151,17 @@ def create_app(config=None):
                                stale_reasons=reasons, snapshots_to_refresh=snapshots_to_refresh,
                                classes=classes, selected_class=class_name, selected_assessment=assessment_id), status
 
+    @app.get('/welcome')
+    def welcome():
+        return render_template('welcome.html')
+
     @app.get('/')
     def index():
-        if not request.values.get('class_key', session.get('entered_class')) and not config.workbook.exists():
+        from .entry import ClassStore
+        store = ClassStore(config.workbook.parent / 'entered_classes')
+        if not request.args and not request.values.get('class_key'):
+            return redirect(url_for('entry.classes' if store.list() else 'welcome'))
+        if not (request.args.get('class_key') or session.get('entered_class')) and not config.workbook.exists():
             return redirect(url_for('entry.classes'))
         return status_page()
 

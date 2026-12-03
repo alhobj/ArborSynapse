@@ -119,7 +119,7 @@ def restore_workspace(content, destination):
             if any(hashlib.sha256(blob).hexdigest() != files[name] for name, blob in blobs.items()):
                 raise PackageError('Backup checksum mismatch; nothing restored.')
     except (BadZipFile, KeyError, ValueError, TypeError) as exc:
-        raise PackageError('This is not a valid, intact Studentdash backup.') from exc
+        raise PackageError('This is not a valid, intact ArborSynapse backup.') from exc
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='.restore-', dir=destination.parent) as temp:
         staged = Path(temp) / 'course'

@@ -372,7 +372,13 @@ def register_entry_routes(app, base_config):
                 row['score'] += result.score
                 row['maximum'] += question.marks
                 row['assessments'].add(question.assessment_id)
-        return render_template('class_entry.html', doc=doc, tag_totals=sorted(totals.items()), math_topics=math_topics, chemistry_topics=chemistry_topics,
+        from .overview import build_overview, curriculum_groups
+        review_data = data
+        if kind:
+            from .assessment_types import filtered
+            review_data = filtered(data, kind)
+        review_groups = curriculum_groups(review_data, build_overview(review_data)[1])
+        return render_template('class_entry.html', doc=doc, review_groups=review_groups, tag_totals=sorted(totals.items()), math_topics=math_topics, chemistry_topics=chemistry_topics,
                                coverage_message=session.pop('coverage_message', None),
                                visible_assessments=visible_assessments, error=error, draft_message=session.pop('draft_message', None)), 400 if error else 200
 

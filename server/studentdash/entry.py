@@ -60,7 +60,7 @@ def read_document(path):
         row = db.execute('SELECT version, body FROM class_document WHERE id=1').fetchone()
     doc = json.loads(row[1])
     if doc.get('schema') != 1:
-        raise EntryError('This class needs a newer version of Studentdash.')
+        raise EntryError('This class needs a newer version of ArborSynapse.')
     from .course_profile import effective
     doc['profile'] = effective(doc['profile'])
     doc['version'] = row[0]

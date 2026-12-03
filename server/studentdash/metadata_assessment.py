@@ -105,7 +105,7 @@ def prompt(doc, assessment_type='assessment'):
         f'Write assessment and question labels in {output_language}. Keep JSON fields, codes and allowed vocabulary verbatim. '
         if output_language else ''
     )
-    return (language_guidance + 'Create assessment METADATA for Studentdash from the attached test paper. '
+    return (language_guidance + 'Create assessment METADATA for ArborSynapse from the attached test paper. '
         'Return one JSON object only, following the exact schema below. '
         'Include only individually scored questions/subparts, preserving their exact labels (including * prefixes). '
         'Do not include parent subtotals as additional questions or count marks twice. '
@@ -124,9 +124,9 @@ def prompt(doc, assessment_type='assessment'):
         + statement_guidance + command_guidance +
         'Use only configured curriculum node IDs; never infer parents by splitting syllabus codes. '
         'If maximum marks cannot be determined, use null so the teacher can correct them in the preview. '
-        'Use the assessment date below unless I specify another; it is editable in Studentdash. '
+        'Use the assessment date below unless I specify another; it is editable in ArborSynapse. '
         'Selected class/course: ' + doc['name'] + '. '
-        'Keep class_id exactly as given. Leave assessment_id null for a new import: Studentdash manages stable IDs '
+        'Keep class_id exactly as given. Leave assessment_id null for a new import: ArborSynapse manages stable IDs '
         'and recognizes repeated name/date imports. For an explicit update, use an existing ID listed below.\n\n'
         'JSON schema/example (return all scored parts, not just this example):\n' + json.dumps(example, indent=2) +
         '\n\nAllowed categories and tags:\n' + json.dumps(profile['categories'], indent=2) +

@@ -1,0 +1,11 @@
+{% extends 'entry_base.html' %}
+{% block title %}ArborSynapse · Forside{% endblock %}
+{% block body %}
+<section class="card">
+<div style="width:5rem">{% include 'brand.svg' %}</div>
+<h1>ArborSynapse</h1>
+<p>ArborSynapse kobler læreplanen og vurderingsoppgavene til et interaktivt fagkart. Elevene kan se hvilke vurderinger resultatene bygger på, og hva de kan øve på videre.</p>
+<p><a class="button-link" href="{{ url_for('entry.setup') }}">Sett opp et fag</a> · <a href="{{ url_for('entry.classes') }}">Mine klasser</a></p>
+<p>Kontakt Alexander Bjørndal · <a href="mailto:alexandebj@afk.no">alexandebj@afk.no</a></p>
+</section>
+{% endblock %}

@@ -24,7 +24,7 @@ def register_portability_routes(app, active_config, base_config):
             upload = request.files.get('backup')
             try:
                 if not upload:
-                    raise PackageError('Choose a Studentdash backup ZIP.')
+                    raise PackageError('Choose a ArborSynapse backup ZIP.')
                 restored = restore_workspace(upload.read(), base_config.workbook.parent / 'restored' / uuid4().hex)
                 if restored.workbook.suffix == '.sdclass':
                     # Register a separate recovered copy; existing class IDs and files are untouched.
@@ -45,9 +45,11 @@ def register_portability_routes(app, active_config, base_config):
         config = active_config()
         source_label = (read_document(config.workbook)['name'] if config.workbook.exists() and
                         config.workbook.suffix == '.sdclass' else config.workbook.name)
-        students = read_workbook(config.workbook).students.values() if config.workbook.exists() else []
+        data = read_workbook(config.workbook) if config.workbook.exists() else None
+        students = data.students.values() if data else []
+        warning_groups = {'Merknader': data.warnings} if data and data.warnings else {}
         return render_template('transfer.html', students=students, restored=restored, restored_key=restored_key, error=error,
-                               source_exists=config.workbook.exists(), source_label=source_label), 400 if error else 200
+                               warning_groups=warning_groups, managed=config.workbook.suffix == '.sdclass', source_exists=config.workbook.exists(), source_label=source_label), 400 if error else 200
 
     @bp.post('/classes/<key>/student-package')
     def class_student_package(key):

@@ -29,10 +29,10 @@ def register_navigation(app, store):
         if doc:
             session['entered_class'] = key
         endpoint = request.endpoint or ''
-        section = request.args.get('section')
+        section = 'tree' if endpoint == 'entry.course_tree' else request.args.get('section')
         if request.endpoint == 'entry.class_page' and request.method == 'POST' and request.form.get('roster'):
             section = 'classes'
-        if section not in {'home', 'classes', 'assessments', 'students', 'curriculum', 'settings'}:
+        if section not in {'tree', 'home', 'assessments', 'students', 'curriculum', 'settings'}:
             if endpoint.startswith('portability.'):
                 section = 'settings'
             elif endpoint == 'entry.curriculum_review':
@@ -47,10 +47,12 @@ def register_navigation(app, store):
                 section = 'students'
         fallback = url_for('entry.classes')
         links = [
-            ('home', 'Studentdash', url_for('index', class_key=key or '', section='home')),
-            ('classes', tr('Classes', 'Klasser'), fallback),
-            ('assessments', tr('Assessments', 'Vurderinger'), url_for('entry.class_page', key=key, section='assessments', _anchor='assessments') if key else fallback),
-            ('students', tr('Students', 'Elever'), url_for('index', class_key=key or '', section='students', _anchor='students')),
+            ('tree', tr('Course map', 'Fagkart'), url_for('entry.course_tree', key=key)
+             if key and course.get('id') == 'custom-course' else fallback),
+            ('classes', tr('My classes', 'Mine klasser'), fallback),
+            ('home', tr('Class overview', 'Klasseoversikt'), url_for('index', class_key=key, section='home') if key else fallback),
+            ('assessments', tr('Assessments', 'Vurderinger'), url_for('entry.class_page', key=key, section='assessments') if key else fallback),
+            ('students', tr('Students', 'Elever'), url_for('index', class_key=key or '', section='students')),
             ('curriculum', tr('Curriculum', 'Læreplan'), url_for('entry.curriculum_review', key=key) if key else fallback),
             ('settings', tr('Settings', 'Innstillinger'), url_for('portability.transfer', class_key=key or '')),
         ]

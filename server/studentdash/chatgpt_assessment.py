@@ -22,7 +22,7 @@ def prompt(doc, draft=None):
                    tags={category: [] for category in profile['categories']}, curriculum_nodes=[], notes='')])
     context = [dict(number=n['number'], text=n['text'], marks=n['marks'], scorable=n['scorable'])
                for n in draft['nodes']] if draft else []
-    return ('Prepare this assessment for import into Studentdash. I am attaching the test paper and mark scheme. '
+    return ('Prepare this assessment for import into ArborSynapse. I am attaching the test paper and mark scheme. '
             'Use both documents to identify every question/subpart, its exact label, readable question text, '
             'maximum marks and classifications. Use the mark scheme to check marks and intended skills, '
             'but do not include answers or marking instructions in question text. Do not include student data. '
