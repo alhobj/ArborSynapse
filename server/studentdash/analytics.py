@@ -40,6 +40,8 @@ class RevisionTask:
     score: float
     marks: float
     resources: list[Resource]
+    question_id: str
+    assessment_id: str
 
 
 @dataclass(frozen=True)
@@ -180,7 +182,7 @@ def build_dashboard(data: WorkbookData, student_id: str, include_examples=True, 
         key = sha256(repr((student_id, q.id, q.text, result.score, q.marks)).encode()).hexdigest()[:24]
         revision.append(RevisionTask(key, data.assessments[q.assessment_id].name, q.number, q.text,
                                      q.topic, result.score, q.marks,
-                                     [r for r in data.resources if r.topic == q.topic]))
+                                     [r for r in data.resources if r.topic == q.topic], q.id, q.assessment_id))
     state = workspace_state or {'feedback': [], 'attempts': []}
     feedback = [FeedbackView(data.assessments[f['assessment']].name, f['comment'], f['tasks'])
                 for f in state['feedback'] if f['student'] == student_id and f['assessment'] in own_assessments

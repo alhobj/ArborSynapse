@@ -1,0 +1,30 @@
+{% macro topic_rows(nodes, depth=0) %}
+  {% for node in nodes %}
+    {% set e = node.evidence %}
+    <tr data-depth="{{ depth }}"{% if not e or not e.count %} class="no-graded-evidence"{% endif %}>
+      <th scope="row" style="--depth:{{ depth }}">
+        {% set name = (node.code ~ ' · ' if node.code and node.label != node.code and not node.label.startswith(node.code ~ ' ') else '') ~ node.label %}
+        {% if node.children %}<button type="button" class="topic-toggle" aria-expanded="true">{{ name }}</button>
+        {% else %}{{ name }}{% endif %}
+      </th>
+      <td>{{ ('%g / %g'|format(e.score, e.maximum)) if e and e.maximum else '—' }}</td>
+      <td>{{ ('%.1f'|format(e.percent) ~ '%') if e and e.percent is not none else '—' }}</td>
+      <td>{{ e.count if e else 0 }}</td>
+      <td>{{ tr(e.pattern, patterns.get(e.pattern, e.pattern)) if e and e.count else tr('No graded evidence', 'Ingen registrerte poeng') }}</td>
+    </tr>
+    {{ topic_rows(node.children, depth+1) }}
+  {% endfor %}
+{% endmacro %}
+{% set patterns = {'Insufficient evidence':'For lite vurderingsgrunnlag', 'Strength':'Styrke', 'Developing':'Under utvikling', 'Low performance':'Lav måloppnåelse'} %}
+<section><h2>{{ tr('Curriculum performance', 'Resultater etter læreplanmål') }}</h2>
+{% if not report.curriculum_tree %}<p>{{ tr('No curriculum configured.', 'Ingen læreplan er satt opp.') }}</p>{% endif %}
+<div class="scroll"><table class="topic-results" aria-label="{{ tr('Curriculum performance', 'Resultater etter læreplanmål') }}">
+  <thead><tr><th scope="col">{{ tr('Topic / curriculum goal', 'Emne / læreplanmål') }}</th><th scope="col">{{ tr('Marks', 'Poeng') }}</th><th scope="col">{{ tr('Percentage', 'Prosent') }}</th><th scope="col">{{ tr('Graded questions', 'Vurderte oppgaver') }}</th><th scope="col">{{ tr('Assessment', 'Vurdering') }}</th></tr></thead>
+  <tbody>{{ topic_rows(report.curriculum_tree) }}</tbody>
+  {% set u = report.unclassified %}
+  <tfoot><tr><th scope="row">{{ tr('Unclassified', 'Uklassifisert') }}</th>
+    <td>{{ ('%g / %g'|format(u.score, u.maximum)) if u.maximum else '—' }}</td>
+    <td>{{ ('%.1f'|format(u.percent) ~ '%') if u.percent is not none else '—' }}</td>
+    <td>{{ u.count }}</td><td>{% if u.count or u.ungraded %}{{ u.ungraded }} {{ tr('ungraded', 'ikke vurdert') }}{% else %}{{ tr('No question evidence', 'Ingen registrerte oppgaver') }}{% endif %}</td>
+  </tr></tfoot>
+</table></div></section>

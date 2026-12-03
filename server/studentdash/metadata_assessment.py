@@ -4,6 +4,7 @@ from datetime import date, datetime, timezone
 import json
 import re
 
+from .assessment_types import type_key
 from .assessment_import import import_profile
 from .entry import EntryError, identifier, prepare_assessment, text
 from .import_suggestions import curriculum_nodes
@@ -70,18 +71,18 @@ def prompt(doc, assessment_type='assessment'):
             'For poengoppgaver oppgir du trykte makspoeng. Bruk null hvis makspoengene er ukjente. '
             'Vurderingsformen kan velges i forhåndsvisningen. '
             'Les oppgaven sammen med felles innledning, figurer, svaralternativer og eventuelle retteanvisninger. '
-            'Finn først hva som faktisk gir poeng. Sammenlign det med de oppgitte fagkartnodene og velg '
+            'Finn først hva som faktisk gir poeng. Sammenlign det med de oppgitte fagtrenodene og velg '
             'den mest presise ID-en som dekker hovedinnholdet, også når oppgaven bruker andre ord enn nodetittelen. '
             'Velg en overordnet node bare når den dekker det som vurderes, og ingen mer presis node passer. '
-            'Bruk tom liste hvis innholdet mangler i fagkartet eller oppgaven gir for lite informasjon. '
+            'Bruk tom liste hvis innholdet mangler i fagtreet eller oppgaven gir for lite informasjon. '
             'Ikke koble en oppgave til et emne bare fordi det nevnes i teksten. '
-            'Velg handlingsverb uavhengig av fagkartet. Tolk instruksen også når verbet er underforstått. '
+            'Velg handlingsverb uavhengig av fagtreet. Tolk instruksen også når verbet er underforstått. '
             'En oppgave som ber eleven ordne størrelser, kan for eksempel passe til «Sorter» eller «Ranger» '
             'hvis en av verdiene er konfigurert. Bruk bare verdier fra listen. '
             'Vurder hver kategori ut fra hva eleven må vise. Merk for eksempel forsøksplanlegging bare '
             'hvis eleven faktisk må planlegge et forsøk. La kategorier uten grunnlag stå tomme. '
             'Forklar kort i mapping_reason hvorfor den valgte noden passer, eller hvorfor ingen node passer. '
-            'Gå over oppgaver uten fagkartkobling og uten handlingsverb en gang til før du svarer. '
+            'Gå over oppgaver uten fagtrekobling og uten handlingsverb en gang til før du svarer. '
             'Sett scope til en tom streng hvis klassen mangler nivåvalg. '
             'Bruk gjerne et kort oppgavenavn. Utelat full oppgavetekst, fasit og elevopplysninger. '
             'Utelat egenvurdering fra oppgavelisten. Bruk confidence med enabled=true, min=1 '
@@ -119,7 +120,7 @@ def prompt(doc, assessment_type='assessment'):
         'student information, individual confidence ratings, context entries or review checkboxes. '
         'The optional name is a short label, not question text. '
         'Include every configured classification category, including action verbs when configured; multiple tags are arrays. '
-        'Use exact configured category/tag values. assessment_type must be assessment or exit_ticket; keep the selected type below. '
+        'Use exact configured category/tag values. keep the selected assessment_type below. '
         'Leave uncertain classifications as empty arrays and unknown scope as an empty string; never invent them. '
         + statement_guidance + command_guidance +
         'Use only configured curriculum node IDs; never infer parents by splitting syllabus codes. '
@@ -167,9 +168,11 @@ def parse(raw, key):
         raise EntryError('Use metadata fields only: schema, class_id, assessment_id, name, date, questions, assessment_type, optional confidence.')
     if payload.get('assessment_id') is not None and not isinstance(payload['assessment_id'], str):
         raise EntryError('assessment_id must be an existing ID or null.')
-    from .assessment_types import TYPES
-    if not isinstance(payload.get('assessment_type', 'assessment'), str) or payload.get('assessment_type', 'assessment') not in TYPES:
-        raise EntryError('assessment_type must be assessment or exit_ticket.')
+    if 'assessment_type' in payload:
+        try:
+            payload['assessment_type'] = type_key(payload['assessment_type'])
+        except ValueError as exc:
+            raise EntryError(str(exc)) from exc
     if 'confidence' in payload:
         from .confidence import configuration
         configuration(payload['confidence'])

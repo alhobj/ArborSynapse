@@ -1,0 +1,13 @@
+<style>
+.student-nav { display:flex; align-items:center; gap:.25rem; flex-wrap:wrap; padding:.35rem; margin-bottom:1rem; background:#fff; border:1px solid #d7e3e4; border-radius:10px; font:600 .95rem/1.4 system-ui,sans-serif }
+.student-nav a { display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem; border-radius:6px; color:#18564f; text-decoration:none }
+.student-nav a[aria-current] { color:#fff; background:#175f57 }
+.student-nav a:focus-visible { outline:3px solid #2687af }
+.student-nav svg { width:1.5rem; height:1.5rem }
+@media print { .student-nav { display:none } }
+</style>
+<nav class="student-nav" aria-label="{{ 'Elevmeny' if nb else 'Student navigation' }}">
+  <a href="{{ report_href }}">{% include 'brand.svg' %} ArborSynapse</a>
+  <a href="{{ report_href }}"{% if not on_tree %} aria-current="page"{% endif %}>{{ 'Vurderingsrapport' if nb else 'Assessment report' }}</a>
+  {% if tree_href %}<a href="{{ tree_href }}"{% if on_tree %} aria-current="page"{% endif %}>{{ 'Fagtre' if nb else 'Course tree' }}</a>{% endif %}
+</nav>

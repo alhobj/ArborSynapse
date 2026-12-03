@@ -3,7 +3,7 @@
 <section class="card"><p>{{ tr('Check the metadata below. No document extraction, question text or per-question checks are required. Scores remain separate.', 'Kontroller vurderingsdataene nedenfor. Vurderingsdata og elevpoeng lagres separat.') }}</p>
 <form method="post" id="metadata-form"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="version" value="{{ doc.version }}"><input type="hidden" name="payload" id="metadata-payload">
 <p> {{ tr('Class', 'Klasse') }} · {{ doc.name }} · {{ tr('Assessment ID', 'Vurderings-ID') }} · {{ item.id if item and payload.get('assessment_id') else tr('Assigned on import. A matching name and date keeps the existing ID.', 'Tildeles ved import. Samme navn og dato beholder eksisterende ID.') }}</p>
-<label>{{ tr('Assessment type', 'Vurderingstype') }}<select aria-label="{{ tr('Assessment type', 'Vurderingstype') }}" id="metadata-type"><option value="assessment" {{ 'selected' if payload.get('assessment_type', item.get('assessment_type', 'assessment') if item else 'assessment') == 'assessment' else '' }}>{{ tr('Assessment', 'Vurdering') }}</option><option value="exit_ticket" {{ 'selected' if payload.get('assessment_type', item.get('assessment_type', 'assessment') if item else 'assessment') == 'exit_ticket' else '' }}>{{ tr('Exit ticket', 'Utgangsbillett') }}</option></select></label>
+{% set type_id = 'metadata-type' %}{% set selected_type = payload.get('assessment_type', item.get('assessment_type', 'assessment') if item else 'assessment') %}{% include 'type_input.html' %}
 <label>{{ tr('Assessment name', 'Navn på vurderingen') }}<input id="metadata-name" value="{{ payload.get('name', '') }}" required maxlength="200"></label>
 <label>{{ tr('Assessment date', 'Vurderingsdato') }}<input id="metadata-date" type="date" value="{{ payload.get('date', '') }}" required></label>
 {% if payload.get('confidence', {}).get('enabled') or (item and item.get('confidence', {}).get('enabled')) %}<p>{{ tr('Optional confidence: 1–5, recorded separately from marks after import. 1 = very low confidence; 5 = very high confidence.', 'Valgfri egenvurdering fra 1 til 5 lagres separat fra poengene. 1 er svært usikker, og 5 er svært sikker.') }}</p>{% endif %}
@@ -21,7 +21,7 @@
 <label class="metadata-review-label">Når oppgaven står uten kobling
 <select class="metadata-mapping-review">
 <option value="">Ikke avklart</option>
-<option value="missing_topic"{% if q.mapping_review == 'missing_topic' %} selected{% endif %}>Emnet mangler i fagkartet</option>
+<option value="missing_topic"{% if q.mapping_review == 'missing_topic' %} selected{% endif %}>Emnet mangler i fagtreet</option>
 <option value="unlinked"{% if q.mapping_review == 'unlinked' %} selected{% endif %}>La den stå uten kobling</option>
 </select></label>{% if q.mapping_reason %}<p class="metadata-mapping-reason"><small>KI-forslag: {{ q.mapping_reason }}</small></p>{% endif %}</td>
 {% if scopes and not question_levels.single %}<td><label>{{ tr('Question level', 'Oppgavenivå') }}<select class="metadata-scope"><option value="">{{ tr('Unknown / unspecified', 'Ukjent / ikke angitt') }}</option>{% for scope in scopes %}<option value="{{ scope }}" {% if q.scope == scope %}selected{% endif %}>{{ question_levels.labels.get(scope, scope) }}</option>{% endfor %}{% if q.scope and q.scope not in scopes %}<option selected value="{{ q.scope }}">{{ tr('Unknown', 'Ukjent') }} · {{ q.scope }}</option>{% endif %}</select></label></td>{% endif %}</tr>{% endfor %}
@@ -67,7 +67,7 @@ function updateTotal() { for(const row of document.querySelectorAll('.metadata-q
   });
   const unlinked = allQuestions.filter(q => !q.curriculum_nodes.length).length;
   document.querySelector('#metadata-coverage').textContent = unlinked
-    ? unlinked + ' / ' + allQuestions.length + ' · ' + {{ tr('Questions without a curriculum link. Check whether they fit an existing topic or whether the topic is missing from the course map.', 'Oppgaver uten fagkartkobling. Sjekk om de passer et eksisterende emne, eller om emnet mangler i fagkartet.')|tojson }}
+    ? unlinked + ' / ' + allQuestions.length + ' · ' + {{ tr('Questions without a curriculum link. Check whether they fit an existing topic or whether the topic is missing from the course map.', 'Oppgaver uten fagtrekobling. Sjekk om de passer et eksisterende emne, eller om emnet mangler i fagtreet.')|tojson }}
     : '';
   const questions = allQuestions.filter(q => q.mode === 'points'); document.querySelector('#metadata-total').textContent = questions.some(q => !Number.isFinite(q.marks) || q.marks <= 0) ? {{ tr('Correct missing/invalid marks', 'Rett manglende eller ugyldige makspoeng')|tojson }} : questions.reduce((total, q) => total + q.marks, 0); }
 form.addEventListener('click', event => {

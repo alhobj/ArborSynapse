@@ -1,0 +1,8 @@
+<label>{{ tr('Assessment type', 'Vurderingsform') }}
+  <input list="assessment-form-options" id="{{ type_id }}" name="assessment_type" maxlength="80" required
+         value="{{ type_label(selected_type, tr) }}" aria-describedby="assessment-form-hint">
+</label>
+<datalist id="assessment-form-options">
+  {% for label in assessment_options.values() %}<option value="{{ label }}"></option>{% endfor %}
+</datalist>
+<small id="assessment-form-hint">{{ tr('Choose a suggestion or enter your own type.', 'Velg et forslag eller skriv inn din egen vurderingsform.') }}</small>

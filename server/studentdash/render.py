@@ -305,15 +305,16 @@ def render_student(data, sid, include_examples=True, state=None, **context):
     if data.learning_settings.get('class_based') or data.learning_settings.get('metadata_only'):
         from .metadata_report import evidence
         student = build_dashboard(data, sid, False, workspace_state=state)
-        from .assessment_types import filtered, TYPES
+        from .assessment_types import filtered, type_options
+        types = type_options((a.assessment_type for a in student.history), translator((data.curriculum or {}).get('language')))
         reports = []
-        for kind in ['', *TYPES]:
+        for kind in ['', *types]:
             selected = filtered(data, kind)
             view = build_dashboard(selected, sid, False, workspace_state=state)
             reports.append(dict(kind=kind, student=view, report=evidence(selected, sid)))
         curriculum = data.curriculum or {}
         return template_environment().get_template('metadata_student.html').render(
-            student=student, reports=reports, assessment_types=TYPES,
+            student=student, reports=reports, assessment_types=types,
             show_grades=data.learning_settings.get('grade_scale', 7) != 0,
             class_name=data.students[sid].class_name,
             student_name=data.students[sid].name,
@@ -373,7 +374,7 @@ def generate_dashboards(config, include_examples=True):
     tree_link = ('chemistree.html', 'Chemistree') if is_chemistry else ('mathtree.html', 'Mathtree')
     if (data.curriculum or {}).get('id') == 'custom-course':
         tree_builder = course_tree_files
-        tree_link = ('course-tree.html', 'Fagkart' if data.curriculum.get('language') == 'nb' else 'Course tree')
+        tree_link = ('course-tree.html', 'Fagtre' if data.curriculum.get('language') == 'nb' else 'Course tree')
     student_paths = dashboard_filenames(data, config.output)
     for sid, filename in student_paths.items():
         path = Path(filename)

@@ -48,7 +48,7 @@ class CourseSetupTest(unittest.TestCase):
             class_url = '/classes/' + key
             sids = [student['id'] for student in doc['students']]
             aid = save_assessment(store, key, None, dict(
-                name='Kildeprøve', date='2026-12-01', participants=sids,
+                name='Kildeprøve', assessment_type='Kildeverksted', date='2026-12-01', participants=sids,
                 questions=[dict(number='1', marks=3, text='Drøft kilden',
                                 tags={'verb': ['Drøft'], 'skills': ['Vurdere kilder']},
                                 curriculum_nodes=['critical']),
@@ -89,16 +89,23 @@ class CourseSetupTest(unittest.TestCase):
             report = next(trees[0].parent.glob('Elev A*.html')).read_text(encoding='utf-8')
             self.assertIn('God kildekritikk', report)
             self.assertIn('Høy', report)
+            self.assertIn('<option value="Kildeverksted">Kildeverksted</option>', report)
+            self.assertIn('Start her', report)
+            self.assertIn('class="topic-results"', report)
+            self.assertIn('<th scope="col">Vurderte oppgaver</th>', report)
+            self.assertIn('aria-label="Elevmeny"', report)
+            self.assertIn('<time>2026-12-01</time> · <a href="#assessment-', report)
+            self.assertEqual(client.get(class_url, query_string={'assessment_type': 'Kildeverksted'}).status_code, 200)
             other = next(trees[1].parent.glob('Elev B*.html')).read_text(encoding='utf-8')
             self.assertNotIn('God kildekritikk', other)
             self.assertIn('Ferdigheter', report)
             self.assertIn('Vurderingshistorikk', report)
-            self.assertIn('Grafisk fagkart', trees[0].read_text(encoding='utf-8'))
+            self.assertIn('Grafisk fagtre', trees[0].read_text(encoding='utf-8'))
             self.assertIn('Kildekritikk og tolkning', report)
             self.assertIn('Forslag til karakter 5', report)
             path = class_url + '/import'
             self.assertIn('Lag vurderingsmetadata', client.get(path).text)
-            metadata = dict(schema=SCHEMA, class_id=key, name='Muntlig vurdering',
+            metadata = dict(schema=SCHEMA, class_id=key, name='Muntlig vurdering', assessment_type='Fagsamtale',
                             date='2026-12-02', questions=[dict(number='1', marks=None, mode='level')])
             draft = client.post(path, data=dict(csrf_token=csrf, method='metadata',
                 version=store.read(key)['version'], chatgpt_response=json.dumps(metadata)))
@@ -109,6 +116,7 @@ class CourseSetupTest(unittest.TestCase):
             self.assertEqual(imported.status_code, 303)
             self.assertIn('Lav / middels / høy', client.get(imported.location).text)
             before = store.read(key)
+            self.assertIn('subject_dialogue', [a['assessment_type'] for a in before['assessments']])
             added = client.post(settings, data=dict(csrf_token=csrf, version=before['version'],
                                                     action='add_lk20', preset='mat09-02'))
             self.assertEqual(added.status_code, 303)

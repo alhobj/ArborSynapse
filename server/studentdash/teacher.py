@@ -114,7 +114,8 @@ def create_app(config=None):
                      'Question metadata' if warning.startswith(('Questions', 'Assessment ')) else
                      'Workbook and assessment totals')
             groups.setdefault(group, []).append(warning)
-        from .assessment_types import filtered
+        from .assessment_types import TYPES, filtered
+        overview_types = list(TYPES) + ([a.assessment_type for a in data.assessments.values()] if data else [])
         all_assessment_ids = set(data.assessments) if data else set()
         kind = request.args.get('assessment_type', '')
         try:
@@ -145,7 +146,7 @@ def create_app(config=None):
                     needs_refresh = True
             if needs_refresh:
                 snapshots_to_refresh.append(name)
-        return render_template('teacher.html', managed=active_config().workbook.suffix == '.sdclass', workbook_name=active_config().workbook.name, data=data,
+        return render_template('teacher.html', overview_types=dict.fromkeys(overview_types), managed=active_config().workbook.suffix == '.sdclass', workbook_name=active_config().workbook.name, data=data,
                                error=error, names=names, filenames=filenames, message=message, warning_groups=groups,
                                generation=generation, stale=stale, learners=learners, items=items, review_groups=curriculum_groups(data, items) if data else [],
                                stale_reasons=reasons, snapshots_to_refresh=snapshots_to_refresh,

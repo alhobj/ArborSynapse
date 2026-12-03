@@ -24,9 +24,13 @@
 <body><main>
 {% if editor %}{% include 'teacher_navigation.html' %}{% endif %}
 {% set nb = curriculum.language == 'nb' %}
+{% if not editor %}
+  {% set report_href = back %}{% set tree_href = '#course-header' %}{% set on_tree = true %}
+  {% include 'student_nav.html' %}
+{% endif %}
 {% macro t(en, no) %}{{ no if nb else en }}{% endmacro %}
-<header><div>
-<a href="{{ back }}">← {{ t('Back to class','Tilbake til klassen') if editor else t('Assessment report','Vurderingsrapport') }}</a>
+<header id="course-header"><div>
+{% if editor %}<a href="{{ back }}">← {{ t('Back to class','Tilbake til klassen') }}</a>{% endif %}
 <h1>{{ curriculum.label }}</h1>
 
 {% if curriculum.textbook %}<p>{{ curriculum.textbook }}</p>{% endif %}
@@ -39,7 +43,7 @@
 {% endfor %}
 {% endmacro %}
 <div class="workspace">
-<aside class="panel controls" aria-label="{{ t('Map controls','Innstillinger for fagkartet') }}">
+<aside class="panel controls" aria-label="{{ t('Map controls','Innstillinger for fagtreet') }}">
 <label>{{ t('Find a topic','Finn et emne') }}<input id="search" type="search"></label>
 <label>{{ t('Main topic','Hovedemne') }}<select id="group"><option value="">{{ t('All topics','Alle emner') }}</option>{% for node in nodes %}<option value="{{ node.id }}">{{ node.label }}</option>{% endfor %}</select></label>
 <label><input type="checkbox" id="connections"> {{ t('Show connections','Vis forbindelser') }}</label>
@@ -48,7 +52,7 @@
 <label><input type="checkbox" id="assessed-only"> {{ t('Hide unassessed topics','Skjul emner uten poeng') }}</label>
 <label><input type="checkbox" id="marks" checked> {{ t('Show assessment marks','Vis vurderingspoeng') }}</label>
 {% endif %}
-<div class="zoom"><button type="button" id="smaller" aria-label="{{ t('Smaller cards','Mindre kort') }}">−</button><button type="button" id="larger" aria-label="{{ t('Larger cards','Større kort') }}">+</button><button type="button" id="fit">{{ t('Fit map','Tilpass kartet') }}</button></div>
+<div class="zoom"><button type="button" id="smaller" aria-label="{{ t('Smaller cards','Mindre kort') }}">−</button><button type="button" id="larger" aria-label="{{ t('Larger cards','Større kort') }}">+</button><button type="button" id="fit">{{ t('Fit map','Tilpass treet') }}</button></div>
 <button type="button" id="clear">{{ t('Clear selection','Fjern valg') }}</button>
 <p id="graph-status" role="status"></p>
 {% if editor %}
@@ -62,9 +66,9 @@
 {% if saved %}<p role="status">{{ t('Coverage saved.','Gjennomgåtte emner er lagret.') }}</p>{% endif %}
 {% endif %}
 </aside>
-<section class="viewport" id="course-graph" aria-label="{{ t('Graphical course tree','Grafisk fagkart') }}">
+<section class="viewport" id="course-graph" aria-label="{{ t('Graphical course tree','Grafisk fagtre') }}">
 <div class="map"><svg aria-hidden="true"></svg><div class="groups"></div></div>
-<noscript>{{ t('Enable JavaScript to use the course tree.','Aktiver JavaScript for å bruke fagkartet.') }}</noscript>
+<noscript>{{ t('Enable JavaScript to use the course tree.','Aktiver JavaScript for å bruke fagtreet.') }}</noscript>
 </section>
 <aside class="panel" id="inspector" aria-live="polite"></aside>
 </div>

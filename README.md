@@ -1,6 +1,6 @@
 # ArborSynapse
 
-ArborSynapse er et lokalt lærer­verktøy som kobler læreplan, vurderingsoppgaver og elevresultater. Hver elev kan få sin egen vurderingsrapport og et fagkart som viser hvilke oppgaver resultatene bygger på.
+ArborSynapse er et lokalt lærer­verktøy som kobler læreplan, vurderingsoppgaver og elevresultater. Hver elev kan få sin egen vurderingsrapport og et fagtre som viser hvilke oppgaver resultatene bygger på.
 
 ## Kom i gang på norsk
 
@@ -51,15 +51,15 @@ python3 -m venv .venv
 
 La terminalen stå åpen mens du bruker programmet. [Åpne fagoppsettet i nettleseren](http://127.0.0.1:5001/setup).
 
-### 2. Velg et fagkart og opprett en klasse
+### 2. Velg et fagtre og opprett en klasse
 
-Velg et publisert fagkart fra AI Skill Trees i fagoppsettet. Appen henter katalogen og det valgte treet over nett. Oppgi klassenavn, karakterskala og elevliste. Ved utprøving bruker du fiktive navn.
+Velg et publisert fagtre fra AI Skill Trees i fagoppsettet. Appen henter katalogen og det valgte treet over nett. Oppgi klassenavn, karakterskala og elevliste. Ved utprøving bruker du fiktive navn.
 
 ### 3. Prøv en vurdering og lag en elevrapport
 
 1. Velg **Importer vurdering** i klassen. Kopier prompten til KI-verktøyet sammen med oppgavene. Lim inn svaret i programmet og kontroller forslagene til emner og klassifiseringer.
 2. Velg **poeng**, **lav/middels/høy** eller **teksttilbakemelding** per oppgave. Registrer resultatene i programmet.
-3. Merk emnene dere har gått gjennom i fagkartet. Trykk **Generer elevrapporter**. Du finner én mappe per elev i `output/`, med vurderingsrapport og fagkart som kan åpnes uten nett.
+3. Merk emnene dere har gått gjennom i fagtreet. Trykk **Generer elevrapporter**. Du finner én mappe per elev i `output/`, med vurderingsrapport og fagtre som kan åpnes uten nett.
 
 Send læreplan og oppgaver til KI-verktøyet. Hold elevnavn, elevbesvarelser og resultater utenfor KI-samtalen. Klassedata lagres lokalt i `data/`.
 

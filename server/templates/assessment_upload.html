@@ -1,6 +1,6 @@
 {% extends 'entry_base.html' %}
 {% block body %}<h1>{{ tr('Import assessment', 'Importer vurdering') }}</h1>
-<form method="get"><label>{{ tr('Assessment type', 'Vurderingstype') }}<select aria-label="{{ tr('Assessment type', 'Vurderingstype') }}" name="assessment_type"><option value="assessment" {{ 'selected' if request.args.get('assessment_type', 'assessment') == 'assessment' else '' }}>{{ tr('Assessment', 'Vurdering') }}</option><option value="exit_ticket" {{ 'selected' if request.args.get('assessment_type', 'assessment') == 'exit_ticket' else '' }}>{{ tr('Exit ticket', 'Utgangsbillett') }}</option></select></label><button>{{ tr('Update prompt', 'Oppdater prompten') }}</button></form>
+<form method="get">{% set type_id = 'import-type' %}{% include 'type_input.html' %}<button>{{ tr('Update prompt', 'Oppdater prompten') }}</button></form>
 <section class="card"><h2>{{ tr('1. Copy the prompt into ChatGPT', '1. Kopier prompten til ChatGPT') }}</h2>
 <p>{{ tr('Attach the test paper in ChatGPT. ArborSynapse needs only question labels, maximum marks, tags, curriculum links and scope. No test, mark scheme, answers or full question text is uploaded or stored here.', 'Legg ved prøven i ChatGPT. Programmet trenger bare oppgavenumre, makspoeng, emneknagger, læreplanmål og nivå. Selve prøven, fasiten og full oppgavetekst lastes ikke opp her.') }}</p>
 <label>{{ tr('Prompt for ChatGPT', 'Prompt til ChatGPT') }}<textarea id="chatgpt-prompt" rows="8" readonly>{{ chatgpt_prompt }}</textarea></label>

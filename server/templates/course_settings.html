@@ -4,7 +4,7 @@
 <h1>{{ tr('Course settings', 'Faginnstillinger') }} · {{ doc.name }}</h1>
 {% if doc.profile.curriculum.external_source %}
 <section class="card">
-<h2>Fagkart fra AI Skill Trees</h2>
+<h2>Fagtre fra AI Skill Trees</h2>
 {% set source = doc.profile.curriculum.external_source %}
 <a href="{{ source.url }}">Åpne kilden</a>
 {% if source.updated %}<p>Kildedato: {{ source.updated }}</p>{% endif %}
@@ -25,7 +25,7 @@
 {% endif %}
 {% if saved %}<p role="status">{{ tr('Saved.', 'Lagret.') }}</p>{% endif %}
 <section class="card">
-<h2>{{ tr('Edit course structure and classifications', 'Rediger fagkart og klassifiseringer') }}</h2>
+<h2>{{ tr('Edit course structure and classifications', 'Rediger fagtre og klassifiseringer') }}</h2>
 <p>{{ tr('Keep existing topic and category IDs when changing names or moving topics.', 'Behold emne- og kategori-ID-er når du endrer navn eller flytter emner.') }}</p>
 <form method="post">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">

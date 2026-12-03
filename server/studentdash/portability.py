@@ -47,7 +47,7 @@ def student_package(config, sid):
         tree = course_tree_files(data, sid, filename)
     tree_link = None
     if tree:
-        tree_link = ('course-tree.html', 'Fagkart' if data.curriculum.get('language') == 'nb' else 'Course tree') if 'course-tree.html' in tree else ('mathtree.html', 'Mathtree')
+        tree_link = ('course-tree.html', 'Fagtre' if data.curriculum.get('language') == 'nb' else 'Course tree') if 'course-tree.html' in tree else ('mathtree.html', 'Mathtree')
     html = render_student(data, sid, False, Workspace(config.workspace).export_state(), resource_base='resources/', tree_link=tree_link, completed_tickets=completed_tickets(config.workspace, sid))
     output = BytesIO()
     with ZipFile(output, 'w', ZIP_DEFLATED) as archive:

@@ -1,12 +1,12 @@
 {% extends 'entry_base.html' %}
 {% block body %}
 <h1>Opprett klasse fra AI Skill Trees</h1>
-<p>De ferdige fagkartene er hentet fra Vidar Skogvoll sin side <a href="https://aiskilltrees.com/trees/">AI Skill Trees</a>. Opprettelsen krever nettforbindelse.</p>
+<p>De ferdige fagtrærne er hentet fra Vidar Skogvoll sin side <a href="https://aiskilltrees.com/trees/">AI Skill Trees</a>. Opprettelsen krever nettforbindelse.</p>
 <form method="post" class="card">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-<label>Fagkart
+<label>Fagtre
 <select name="tree" required>
-<option value="">Velg et fagkart</option>
+<option value="">Velg et fagtre</option>
 {% for division, title in [('vg1', 'Vg1'), ('vg2', 'Vg2'), ('vg3', 'Vg3')] %}
 <optgroup label="{{ title }}">
 {% for key, item in choices.items()|sort(attribute='1.title') %}
@@ -20,7 +20,7 @@
 <label>Klassenavn <input name="name" value="{{ request.form.get('name', '') }}" required></label>
 <label>Elevliste, ett navn per linje <textarea name="roster" rows="5" required>{{ request.form.get('roster', '') }}</textarea></label>
 <label>Karakterskala <select name="grade_scale"><option value="6">1–6</option><option value="7">1–7</option><option value="0">Uten karakterer</option></select></label>
-<button name="action" value="preview" formnovalidate {% if not choices %}disabled{% endif %}>Forhåndsvis fagkart</button>
+<button name="action" value="preview" formnovalidate {% if not choices %}disabled{% endif %}>Forhåndsvis fagtre</button>
 <button {% if not choices %}disabled{% endif %}>Opprett klasse</button>
 </form>
 <p><a class="button-link" href="{{ url_for('entry.custom_setup') }}">La ArborSynapse lage treet</a></p>

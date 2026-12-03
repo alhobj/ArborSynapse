@@ -149,10 +149,12 @@ def prepare_assessment(doc, aid, payload):
     old = assessment(doc, aid) if aid else None
     if not isinstance(payload, dict):
         raise EntryError('The assessment could not be read. Reload and retry.')
-    from .assessment_types import TYPES
+    from .assessment_types import type_key
     kind = payload.get('assessment_type', (old or {}).get('assessment_type', 'assessment'))
-    if not isinstance(kind, str) or kind not in TYPES:
-        raise EntryError('Choose Assessment or Exit ticket.')
+    try:
+        kind = type_key(kind)
+    except ValueError as exc:
+        raise EntryError(str(exc)) from exc
     name = text(payload.get('name', ''), 'Assessment name', 200, True)
     try:
         day = date.fromisoformat(payload.get('date', '')).isoformat()

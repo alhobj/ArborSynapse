@@ -229,7 +229,7 @@ def register_entry_routes(app, base_config):
                 updated = parse_course(raw, curriculum['label'], curriculum.get('textbook', ''), curriculum['language'])
                 if curriculum.get('external_source'):
                     if editable_course(updated)['nodes'] != editable_course(profile)['nodes']:
-                        raise EntryError('Fagkartet kommer fra AI Skill Trees og kan ikke endres her.')
+                        raise EntryError('Fagtreet kommer fra AI Skill Trees og kan ikke endres her.')
                     updated['curriculum'] = curriculum
                 check_course_update(doc, updated)
                 scale = request.form.get('grade_scale', '7')
@@ -245,7 +245,7 @@ def register_entry_routes(app, base_config):
                 store.save(doc, version())
                 return redirect(url_for('entry.course_settings', key=key, saved=1), code=303)
             except OSError:
-                error = 'Kunne ikke hente fagkartet fra AI Skill Trees.'
+                error = 'Kunne ikke hente fagtreet fra AI Skill Trees.'
             except (ValueError, EntryError) as exc:
                 error = str(exc)
         return render_template('course_settings.html', doc=doc, raw=raw, presets=PRESETS, error=translate_error(curriculum['language'], error),
@@ -263,7 +263,7 @@ def register_entry_routes(app, base_config):
             if request.form.get('action') == 'practice':
                 node = request.form.get('node')
                 if node not in allowed:
-                    raise EntryError('Velg et emne fra fagkartet.')
+                    raise EntryError('Velg et emne fra fagtreet.')
                 practice = doc.setdefault('learning', {}).setdefault('course_practice', {})
                 note = '' if request.form.get('delete_practice') else request.form.get('practice', '').strip()
                 if len(note) > 1500:
@@ -355,7 +355,8 @@ def register_entry_routes(app, base_config):
             except EntryError as exc:
                 error = str(exc)
         kind = request.args.get('assessment_type', '')
-        if kind not in {'', 'assessment', 'exit_ticket'}:
+        from .assessment_types import TYPES
+        if kind and kind not in TYPES and not any(a.get('assessment_type') == kind for a in doc['assessments']):
             abort(400, description='Unknown assessment type.')
         visible_assessments = [a for a in doc['assessments'] if not kind or a.get('assessment_type', 'assessment') == kind]
         data = as_workbook(store.path(key))

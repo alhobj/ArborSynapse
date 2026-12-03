@@ -6,6 +6,7 @@ import secrets
 
 from flask import Blueprint, redirect, render_template, request, send_file, session, url_for
 
+from .assessment_types import type_key
 from .assessment_import import create_draft, draft_by_id, save_review, update_review, validation
 from .document_extract import MAX_BYTES
 from .entry import EntryError
@@ -74,7 +75,13 @@ def register_import_routes(app, store):
                 return redirect(url_for('assessment_import.review', key=key, did=did), code=303)
             except EntryError as exc:
                 error = str(exc)
-        return render_template('assessment_upload.html', doc=doc, error=error, chatgpt_prompt=metadata.prompt(doc, request.args.get('assessment_type', 'assessment') if request.args.get('assessment_type', 'assessment') in {'assessment', 'exit_ticket'} else 'assessment')), 400 if error else 200
+        try:
+            kind = type_key(request.args.get('assessment_type', 'assessment'))
+        except ValueError as exc:
+            kind = 'assessment'
+            error = str(exc)
+        return render_template('assessment_upload.html', doc=doc, error=error, selected_type=kind,
+                               chatgpt_prompt=metadata.prompt(doc, kind)), 400 if error else 200
 
     @bp.route('/classes/<key>/metadata/<did>', methods=['GET', 'POST'])
     def metadata_review(key, did):

@@ -30,7 +30,7 @@ def catalogue():
 def load_profile(slug, language):
     entry = catalogue().get(slug)
     if entry is None:
-        raise EntryError('Velg et fagkart fra AI Skill Trees.')
+        raise EntryError('Velg et fagtre fra AI Skill Trees.')
     nodes, groups, descriptions = [], {}, {}
     content = download(slug + '/tree.csv')
     for row in csv.DictReader(io.StringIO(content)):
