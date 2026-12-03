@@ -1,14 +1,14 @@
-# GenArborSynapse
+# ArborSynapse
 
-GenArborSynapse er et lokalt lærer­verktøy som kobler læreplan, vurderingsoppgaver og elevresultater. Hver elev kan få sin egen vurderingsrapport og et fagkart som viser hvilke oppgaver resultatene bygger på.
+ArborSynapse er et lokalt lærer­verktøy som kobler læreplan, vurderingsoppgaver og elevresultater. Hver elev kan få sin egen vurderingsrapport og et fagkart som viser hvilke oppgaver resultatene bygger på.
 
 ## Kom i gang på norsk
 
 ### Vil du ha hjelp av KI? Kopier teksten nedenfor
 
 ```text
-Hjelp meg å installere og starte GenArborSynapse på min egen maskin.
-Prosjektet ligger på https://github.com/alhobj/GenArborSynapse.
+Hjelp meg å installere og starte ArborSynapse på min egen maskin.
+Prosjektet ligger på https://github.com/alhobj/ArborSynapse.
 
 Begynn med å spørre om jeg bruker Windows, macOS eller Linux.
 Gi meg ett steg om gangen og vent til jeg har prøvd det. Forklar
@@ -27,7 +27,7 @@ Når programmet kjører, hjelp meg å opprette en fiktiv klasse og prøve
 
 Installer **Python 3.10 eller nyere**. På Windows velger du **Add Python to PATH** hvis installasjonsprogrammet viser det valget. [Last ned Python](https://www.python.org/downloads/).
 
-På prosjektsiden velger du **Code → Download ZIP** og pakker ut filen. Åpne den utpakkede mappen i VS Code og velg **Terminal → Ny terminal**. Terminalen skal stå i mappen som inneholder `run.py` og `requirements.txt`. [Åpne GenArborSynapse på GitHub](https://github.com/alhobj/GenArborSynapse).
+På prosjektsiden velger du **Code → Download ZIP** og pakker ut filen. Åpne den utpakkede mappen i VS Code og velg **Terminal → Ny terminal**. Terminalen skal stå i mappen som inneholder `run.py` og `requirements.txt`. [Åpne ArborSynapse på GitHub](https://github.com/alhobj/ArborSynapse).
 
 Kjør én linje om gangen. De to første linjene trengs ved første oppstart. Bruk den siste linjen når du vil starte programmet igjen.
 
