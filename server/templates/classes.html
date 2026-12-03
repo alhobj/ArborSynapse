@@ -2,7 +2,7 @@
 {% block title %}My classes · Studentdash{% endblock %}
 {% block body %}
 <h1>{{ tr('My classes', 'Mine klasser') }}</h1><p><a class="button-link" href="{{ url_for('entry.setup') }}">{{ tr('Set up a course / Sett opp et fag', 'Sett opp et fag') }}</a></p><p>{{ tr('Create your class once, then reuse its roster for each assessment.', 'Opprett klassen én gang og bruk samme elevliste for hver vurdering.') }}</p>
-<section class="card"><h2>{{ tr('Open a class', 'Åpne en klasse') }}</h2>{% for c in classes %}<p><a href="{{ url_for('entry.class_page', key=c.id) }}">{{ c.name }}</a> · {{ c.students|length }} students · {{ c.assessments|length }} assessments</p>{% else %}<p>{{ tr('No classes yet. Create your first class below.', 'Du har ingen klasser ennå. Opprett den første klassen nedenfor.') }}</p>{% endfor %}</section>
+<section class="card"><h2>{{ tr('Open a class', 'Åpne en klasse') }}</h2>{% for c in classes %}<p><a href="{{ url_for('entry.class_page', key=c.id) }}">{{ c.name }}</a> · {{ c.students|length }}{{ tr(" students \u00b7 ", " elever · ") }}{{ c.assessments|length }}{{ tr(" assessments", " vurderinger") }}</p>{% else %}<p>{{ tr('No classes yet. Create your first class below.', 'Du har ingen klasser ennå. Opprett den første klassen nedenfor.') }}</p>{% endfor %}</section>
 <form method="post" action="{{ url_for('entry.demo_class') }}">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 <button>Opprett fiktiv demoklasse</button>
