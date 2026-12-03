@@ -8,8 +8,8 @@
 <label>{{ tr('Assessment date', 'Vurderingsdato') }}<input id="metadata-date" type="date" value="{{ payload.get('date', '') }}" required></label>
 {% if payload.get('confidence', {}).get('enabled') or (item and item.get('confidence', {}).get('enabled')) %}<p>{{ tr('Optional confidence: 1–5, recorded separately from marks after import. 1 = very low confidence; 5 = very high confidence.', 'Valgfri egenvurdering fra 1 til 5 lagres separat fra poengene. 1 er svært usikker, og 5 er svært sikker.') }}</p>{% endif %}
 {% if question_levels.single %}<p>{{ tr('Question level', 'Oppgavenivå') }} · {{ question_levels.single }}</p>{% else %}<p>{{ question_levels.help }}</p>{% endif %}<p id="metadata-coverage" role="status"></p><label><input id="unlinked-only" type="checkbox"> Vis bare oppgaver uten kobling</label><div class="table-wrap"><table class="entry-table"><thead><tr><th>{{ tr('Question / optional name', 'Oppgave / valgfritt navn') }}</th><th>{{ tr('Maximum marks', 'Maksimalt antall poeng') }}</th><th>{{ tr('Tags', 'Emneknagger') }}</th><th>{{ tr('Curriculum', 'Læreplan') }}</th>{% if scopes and not question_levels.single %}<th>{{ tr('Question level', 'Oppgavenivå') }}</th>{% endif %}</tr></thead><tbody>
-{% for q in payload.questions %}<tr class="metadata-question">
-<td><label>{{ tr('Question label', 'Oppgavenummer') }}<input class="metadata-number" value="{{ q.number }}" required maxlength="40"></label><label>{{ tr('Short name (optional)', 'Kort navn (valgfritt)') }}<input class="metadata-short-name" value="{{ q.get('name', '') }}" maxlength="200"></label></td>
+{% for q in payload.questions %}<tr class="metadata-question" data-source="{{ loop.index0 }}">
+<td><label>{{ tr('Question label', 'Oppgavenummer') }}<input class="metadata-number" value="{{ q.number }}" required maxlength="40"></label><label>{{ tr('Short name (optional)', 'Kort navn (valgfritt)') }}<input class="metadata-short-name" value="{{ q.get('name', '') }}" maxlength="200"></label><button type="button" class="metadata-add-part">{{ tr('Add part', 'Legg til del') }}</button></td>
 {% set existing = doc.assessments|selectattr('id', 'equalto', payload.get('assessment_id'))|first %}
 {% set previous = existing.questions|selectattr('number', 'equalto', q.number)|first if existing else none %}
 {% set mode = q.get('mode', previous.get('mode', 'points') if previous else 'points') %}
@@ -23,7 +23,7 @@
 <option value="">Ikke avklart</option>
 <option value="missing_topic"{% if q.mapping_review == 'missing_topic' %} selected{% endif %}>Emnet mangler i fagkartet</option>
 <option value="unlinked"{% if q.mapping_review == 'unlinked' %} selected{% endif %}>La den stå uten kobling</option>
-</select></label>{% if q.mapping_reason %}<p><small>KI-forslag: {{ q.mapping_reason }}</small></p>{% endif %}</td>
+</select></label>{% if q.mapping_reason %}<p class="metadata-mapping-reason"><small>KI-forslag: {{ q.mapping_reason }}</small></p>{% endif %}</td>
 {% if scopes and not question_levels.single %}<td><label>{{ tr('Question level', 'Oppgavenivå') }}<select class="metadata-scope"><option value="">{{ tr('Unknown / unspecified', 'Ukjent / ikke angitt') }}</option>{% for scope in scopes %}<option value="{{ scope }}" {% if q.scope == scope %}selected{% endif %}>{{ question_levels.labels.get(scope, scope) }}</option>{% endfor %}{% if q.scope and q.scope not in scopes %}<option selected value="{{ q.scope }}">{{ tr('Unknown', 'Ukjent') }} · {{ q.scope }}</option>{% endif %}</select></label></td>{% endif %}</tr>{% endfor %}
 </tbody></table></div><p><strong>{{ tr('Total maximum marks:', 'Maksimalt poengsum:') }} <span id="metadata-total">—</span></strong></p>
 {% if changes %}<div class="notice"><ul>{% for change in changes %}<li>{{ change }}</li>{% endfor %}</ul></div>{% endif %}
@@ -39,8 +39,8 @@ function editedMetadata() {
   result.assessment_type = document.querySelector('#metadata-type').value;
   result.name = document.querySelector('#metadata-name').value;
   result.date = document.querySelector('#metadata-date').value;
-  result.questions = [...document.querySelectorAll('.metadata-question')].map((row, index) => {
-    const q = structuredClone(metadataOriginal.questions[index]);
+  result.questions = [...document.querySelectorAll('.metadata-question')].map(row => {
+    const q = row.dataset.source === '' ? {tags: {}, scope: ''} : structuredClone(metadataOriginal.questions[Number(row.dataset.source)]);
     q.number = row.querySelector('.metadata-number').value;
     q.name = row.querySelector('.metadata-short-name').value;
     const marks = row.querySelector('.metadata-marks').value;
@@ -70,6 +70,34 @@ function updateTotal() { for(const row of document.querySelectorAll('.metadata-q
     ? unlinked + ' / ' + allQuestions.length + ' · ' + {{ tr('Questions without a curriculum link. Check whether they fit an existing topic or whether the topic is missing from the course map.', 'Oppgaver uten fagkartkobling. Sjekk om de passer et eksisterende emne, eller om emnet mangler i fagkartet.')|tojson }}
     : '';
   const questions = allQuestions.filter(q => q.mode === 'points'); document.querySelector('#metadata-total').textContent = questions.some(q => !Number.isFinite(q.marks) || q.marks <= 0) ? {{ tr('Correct missing/invalid marks', 'Rett manglende eller ugyldige makspoeng')|tojson }} : questions.reduce((total, q) => total + q.marks, 0); }
+form.addEventListener('click', event => {
+  if (!event.target.matches('.metadata-add-part')) return;
+  const row = event.target.closest('tr');
+  const number = row.querySelector('.metadata-number');
+  if (!number.value.trim()) { number.focus(); return; }
+  const prefix = number.value.trim() + '.';
+  const rows = [...row.parentElement.rows];
+  const labels = rows.map(item => item.querySelector('.metadata-number').value.trim());
+  let part = 1;
+  while (labels.some(label => label.toLowerCase() === (prefix + part).toLowerCase())) part++;
+  const related = rows.filter((item, index) => labels[index].startsWith(prefix));
+  const child = row.cloneNode(true);
+  child.dataset.source = '';
+  child.querySelector('.metadata-number').value = prefix + part;
+  child.querySelector('.metadata-short-name').value = '';
+  child.querySelector('.metadata-marks').value = '';
+  child.querySelectorAll('input[type=checkbox]').forEach(input => { input.checked = false; });
+  child.querySelectorAll('select').forEach(select => {
+    if (select.multiple) select.selectedIndex = -1;
+    else select.selectedIndex = 0;
+    const summary = select.closest('details')?.querySelector('summary');
+    if (select.matches('.metadata-tags') && summary) summary.textContent = select.dataset.label;
+  });
+  child.querySelector('.metadata-mapping-reason')?.remove();
+  (related.at(-1) || row).after(child);
+  updateTotal();
+  child.querySelector('.metadata-mode').focus();
+});
 form.addEventListener('input', updateTotal);
 form.addEventListener('change', event => {
   if (event.target.matches('.metadata-tags')) {

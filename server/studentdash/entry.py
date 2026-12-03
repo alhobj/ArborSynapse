@@ -294,8 +294,8 @@ def parse_question_entry(raw, question):
         return parse_score(raw, question['marks'])
     feedback = text(raw, 'Feedback', 1000)
     if mode == 'level' and feedback:
-        levels = {'low': 'low', 'lav': 'low', 'medium': 'medium', 'middels': 'medium',
-                  'high': 'high', 'høy': 'high'}
+        levels = {'low': 'low', 'lav': 'low', 'l': 'low', 'medium': 'medium', 'middels': 'medium', 'm': 'medium',
+                  'high': 'high', 'høy': 'high', 'h': 'high'}
         feedback = levels.get(feedback.casefold())
         if feedback is None:
             raise ValueError('Enter Low, Medium or High, or leave it blank.')

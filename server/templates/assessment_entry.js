@@ -44,7 +44,20 @@
     row.addEventListener('change', count); count();
     row.addEventListener('click', event => {
       const action = event.target.dataset.action;
-      if (action === 'up' && row.previousElementSibling) body.insertBefore(row, row.previousElementSibling);
+      if (action === 'part') {
+        const base = row.querySelector('.question-number');
+        if (!base.value.trim()) { base.focus(); return; }
+        const prefix = base.value.trim() + '.';
+        const labels = new Set([...body.querySelectorAll('.question-number')].map(input => input.value.trim().toLowerCase()));
+        let part = 1;
+        while (labels.has((prefix + part).toLowerCase())) part++;
+        const related = [...body.rows].filter(candidate =>
+          candidate.querySelector('.question-number').value.trim().startsWith(prefix));
+        const anchor = related.at(-1) || row;
+        const newRow = add({number: prefix + part});
+        anchor.after(newRow);
+        newRow.querySelector('.scoring-mode').focus();
+      } else if (action === 'up' && row.previousElementSibling) body.insertBefore(row, row.previousElementSibling);
       else if (action === 'down' && row.nextElementSibling) body.insertBefore(row.nextElementSibling, row);
       else if (action === 'remove' && confirm(tr('Remove this question? Saved marks prevent removal until cleared.', 'Vil du fjerne oppgaven? Tøm eventuelle registrerte resultater først.'))) row.remove();
       else return;

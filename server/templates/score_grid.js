@@ -3,8 +3,8 @@ const ScoreGrid = (() => {
   function parse(value, maximum, mode = 'points', nb = false) {
     const raw = String(value).trim().toLowerCase();
     if (mode === 'level') {
-      return !raw || ['low', 'medium', 'high', 'lav', 'middels', 'høy'].includes(raw)
-        ? {} : {error: nb ? 'Skriv lav, middels eller høy.' : 'Enter Low, Medium or High.'};
+      return !raw || ['low', 'medium', 'high', 'lav', 'middels', 'høy', 'l', 'm', 'h'].includes(raw)
+        ? {} : {error: nb ? 'Skriv L, M eller H (lav, middels eller høy).' : 'Enter L, M or H (Low, Medium or High).'};
     }
     if (mode === 'text') return raw.length <= 1000 ? {} : {error: nb ? 'Maks 1000 tegn.' : 'Enter at most 1000 characters.'};
     const aliases = {'': 'pending', a: 'absent', e: 'exempt', m: 'missing', p: 'pending'};

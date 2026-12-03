@@ -54,7 +54,7 @@ class CourseSetupTest(unittest.TestCase):
                                 curriculum_nodes=['critical']),
                            dict(number='2', mode='level', curriculum_nodes=['critical']),
                            dict(number='3', mode='text')]), doc['version'])
-            save_scores(store, key, aid, [['2', 'Høy', 'God kildekritikk'], ['0', 'Lav', 'Øv på begrunnelser']], store.read(key)['version'])
+            save_scores(store, key, aid, [['2', 'H', 'God kildekritikk'], ['0', 'l', 'Øv på begrunnelser']], store.read(key)['version'])
             scores = client.get(f'{class_url}/assessments/{aid}/scores')
             self.assertEqual(scores.status_code, 200)
             self.assertIn('Lagre resultater', scores.text)
