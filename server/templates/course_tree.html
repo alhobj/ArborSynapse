@@ -20,9 +20,9 @@
 #practice-delete{margin-inline-start:auto}
 .practice-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
-{% if editor %}{% include 'teacher_layout.html' %}{% endif %}
 </head>
 <body><main>
+{% if editor %}{% include 'teacher_navigation.html' %}{% endif %}
 {% set nb = curriculum.language == 'nb' %}
 {% macro t(en, no) %}{{ no if nb else en }}{% endmacro %}
 <header><div>

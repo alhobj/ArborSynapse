@@ -2,10 +2,63 @@
 {% block title %}ArborSynapse · Forside{% endblock %}
 {% block body %}
 <section class="card">
-<div style="width:5rem">{% include 'brand.svg' %}</div>
-<h1>ArborSynapse</h1>
-<p>ArborSynapse kobler læreplanen og vurderingsoppgavene til et interaktivt fagkart. Elevene kan se hvilke vurderinger resultatene bygger på, og hva de kan øve på videre.</p>
-<p><a class="button-link" href="{{ url_for('entry.setup') }}">Sett opp et fag</a> · <a href="{{ url_for('entry.classes') }}">Mine klasser</a></p>
-<p>Kontakt Alexander Bjørndal · <a href="mailto:alexandebj@afk.no">alexandebj@afk.no</a></p>
+  <div style="width:5rem">{% include 'brand.svg' %}</div>
+  <h1>ArborSynapse</h1>
+  <p>Koble vurderingsoppgaver til emnene i faget. Hver elev får en egen mappe med resultater, fagkart og forslag til hva de kan øve på videre.</p>
+  <p><a class="button-link" href="{{ url_for('entry.setup') }}">Sett opp et fag</a> · <a href="{{ url_for('entry.classes') }}">Mine klasser</a></p>
 </section>
+
+<section class="card" aria-labelledby="workflow-heading">
+  <h2 id="workflow-heading">Fra fag til delt elevmappe</h2>
+  <ol class="workflow">
+    <li><strong>Velg fagkart.</strong> Åpne «Sett opp et fag» og velg kartet for faget ditt. Emnene i kartet brukes senere til å vise hva hver oppgave vurderer.</li>
+    <li><strong>Opprett klassen.</strong> Skriv inn klassenavn, velg karakterskala og legg inn elevlisten. Du finner klassen igjen under «Mine klasser».</li>
+    <li><strong>Legg inn en vurdering.</strong> Under «Vurderinger» kan du opprette oppgavene manuelt eller velge «Importer vurdering». Ved import kopierer du vurderingsprompten, legger ved oppgavene i KI-verktøyet og limer JSON-svaret tilbake i ArborSynapse. Kontroller koblingene til fagkartet.</li>
+    <li><strong>Registrer resultater og øvingstips.</strong> Legg inn poeng, nivå eller teksttilbakemelding per oppgave. I «Fagkart» kan du velge et emne og skrive et forslag til øving som elevene får se.</li>
+    <li><strong>Generer elevmappene.</strong> Åpne klassen og velg «Generer elevrapporter». I <code>output</code> finner du én mappe per elev under klassen. Åpne en elevrapport og prøv lenken til fagkartet.</li>
+    <li><strong>Del hver mappe med riktig elev.</strong> Kopier hele elevmappen til skolens delingsområde, for eksempel OneDrive. Gi den aktuelle eleven lesetilgang til sin mappe. Be eleven åpne rapporten, eventuelt ved å laste ned hele mappen og åpne HTML-filen lokalt.</li>
+    <li><strong>Oppdater den delte mappen.</strong> Etter neste vurdering registrerer du resultatene og genererer rapportene på nytt. Kopier de oppdaterte filene inn i den samme delte mappen og erstatt de gamle. Eleven beholder lenken. Du kan også legge egne øvingsark, tekstfiler eller bilder ved siden av rapporten.</li>
+  </ol>
+</section>
+
+<section class="card" aria-labelledby="help-heading">
+  <h2 id="help-heading">Få hjelp av KI, steg for steg</h2>
+  <p>Kopier prompten til KI-verktøyet ditt. Fortell hvor langt du har kommet, så kan du starte der.</p>
+  <button type="button" id="copy-guide">Kopier KI-prompt</button>
+  <span id="copy-status" role="status"></span>
+  <details id="guide-details">
+    <summary>Vis KI-prompten</summary>
+    <textarea id="guide-prompt" aria-label="KI-prompt for ArborSynapse" rows="9" readonly>Jeg er lærer og vil bruke ArborSynapse fra første oppstart til hver elev har en delt mappe jeg kan oppdatere. Jeg bruker prototypen på https://github.com/alhobj/ArborSynapse/tree/aiskilltrees.
+
+Spør først om jeg bruker Windows, macOS eller Linux, om programmet kjører, og hvilket steg jeg trenger hjelp med. Gi meg ett steg om gangen. Bruk de norske menynavnene, forklar hva jeg skal se når steget er fullført, og vent på svaret mitt.
+
+Hvis jeg trenger det, hjelp meg å installere og starte programmet. Veiled meg deretter gjennom et lite eksempel med et fagkart, en klasse med to fiktive elever og én vurdering. Forklar hvordan jeg kan importere oppgavene med vurderingsprompten, kontrollere emnekoblingene, registrere resultater og legge inn forslag til øving.
+
+Hjelp meg å generere elevrapportene, finne elevmappene og kontrollere hva hver elev ser. Spør hvor jeg vil dele mappene, og vis hvordan jeg gir hver elev tilgang til sin egen mappe. Avslutt med å vise hvordan jeg kan oppdatere rapportene i de samme mappene og legge ved egen tekst eller bilder. Bruk fiktive navn, besvarelser og resultater i samtalen.</textarea>
+  </details>
+</section>
+<p>Kontakt Alexander Bjørndal · <a href="mailto:alexandebj@afk.no">alexandebj@afk.no</a></p>
+<style>
+.workflow { max-width: 85ch; padding-inline-start: 1.6rem; }
+.workflow li + li { margin-top: .75rem; }
+#guide-details { margin-top: 1rem; }
+#guide-prompt { margin-top: .75rem; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('copy-guide').addEventListener('click', async () => {
+  const prompt = document.getElementById('guide-prompt');
+  const status = document.getElementById('copy-status');
+  try {
+    await navigator.clipboard.writeText(prompt.value);
+    status.textContent = 'Prompten er kopiert.';
+  } catch {
+    document.getElementById('guide-details').open = true;
+    prompt.focus();
+    prompt.select();
+    status.textContent = 'Teksten er markert. Velg Kopier for å kopiere den.';
+  }
+});
+</script>
 {% endblock %}
