@@ -141,6 +141,34 @@ def register_entry_routes(app, base_config):
             error = str(exc)
         return render_template('aiskilltrees_setup.html', choices=choices, error=error), 400 if error else 200
 
+    @bp.route('/setup/custom', methods=['GET', 'POST'])
+    def custom_setup():
+        from .course_setup import course_nodes, parse_course, syllabus_prompt
+        from .language import preferred_language, translate_error
+        language = preferred_language(request.values.get('language', session.get('language')))
+        session['language'] = language
+        values = {name: request.form.get(name, '') for name in ('subject', 'book', 'guidance', 'raw', 'name', 'roster')}
+        values['grade_scale'] = request.form.get('grade_scale', '7')
+        action = request.form.get('action')
+        profile, error = None, None
+        if action in {'review', 'create'}:
+            try:
+                profile = parse_course(values['raw'], values['subject'], values['book'], language)
+                if action == 'create':
+                    if values['grade_scale'] not in {'0', '6', '7'}:
+                        raise EntryError('Choose a supported grading scale.')
+                    profile['grade_scale'] = int(values['grade_scale'])
+                    doc = store.create(values['name'], values['roster'], profile)
+                    session['entered_class'] = doc['id']
+                    return redirect(url_for('entry.class_page', key=doc['id']), code=303)
+            except (ValueError, EntryError) as exc:
+                error = str(exc)
+        return render_template('course_setup.html', language=language, values=values, profile=profile, error=translate_error(language, error),
+                               nodes=course_nodes(profile['curriculum']) if profile else [],
+                               prompt=syllabus_prompt(values['subject'], values['book'], values['guidance'], language)
+                               if values['subject'] else ''), 400 if error else 200
+
+
     @bp.route('/classes/<key>/course-settings', methods=['GET', 'POST'])
     def course_settings(key):
         from .course_setup import editable_course, parse_course, check_course_update

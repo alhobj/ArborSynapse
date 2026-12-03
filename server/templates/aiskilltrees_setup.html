@@ -4,12 +4,17 @@
 <p>Velg et publisert fagkart. Opprettelsen krever nettforbindelse.</p>
 <form method="post" class="card">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-<label>Søk etter fagkart <input type="search" id="tree-search"></label>
 <label>Fagkart
 <select name="tree" required>
 <option value="">Velg et fagkart</option>
-{% for key, item in choices.items() %}
-<option value="{{ key }}"{% if request.form.get('tree') == key %} selected{% endif %}>{{ item.title }} · {{ key }}</option>
+{% for division, title in [('vg1', 'Vg1'), ('vg2', 'Vg2'), ('vg3', 'Vg3')] %}
+<optgroup label="{{ title }}">
+{% for key, item in choices.items()|sort(attribute='1.title') %}
+{% if (item.division or ('vg2' if key == 'no-vgs-matte-2p-en-demo' else '')) == division %}
+<option value="{{ key }}"{% if request.form.get('tree') == key %} selected{% endif %}>{{ item.title }}</option>
+{% endif %}
+{% endfor %}
+</optgroup>
 {% endfor %}
 </select></label>
 <label>Klassenavn <input name="name" value="{{ request.form.get('name', '') }}" required></label>
@@ -18,14 +23,7 @@
 <button name="action" value="preview" formnovalidate {% if not choices %}disabled{% endif %}>Forhåndsvis fagkart</button>
 <button {% if not choices %}disabled{% endif %}>Opprett klasse</button>
 </form>
-<script>
-const tree = document.querySelector('select[name=tree]');
-document.querySelector('#tree-search').addEventListener('input', event => {
-  const query = event.target.value.trim().toLocaleLowerCase();
-  for (const option of tree.options) option.hidden = Boolean(option.value && !option.textContent.toLocaleLowerCase().includes(query));
-  if (tree.selectedOptions[0]?.hidden) tree.value = '';
-});
-</script>
+<p><a class="button-link" href="{{ url_for('entry.custom_setup') }}">La ArborSynapse lage treet</a></p>
 {% macro topics(nodes) %}
 <ul>{% for node in nodes %}<li>{{ node.label }}{% if node.description %} · {{ node.description }}{% endif %}
 {% if node.prerequisites %}<small> · Forkunnskaper: {{ node.prerequisites|join(', ') }}</small>{% endif %}

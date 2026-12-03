@@ -22,7 +22,7 @@ def register_navigation(app, store):
                 pass
         course = (doc or {}).get('profile', {}).get('curriculum') or {}
         preference = session.get('language')
-        language = preferred_language(preference if request.endpoint == 'entry.setup'
+        language = preferred_language(preference if request.endpoint in {'entry.setup', 'entry.custom_setup'}
                                       else course.get('language') or preference)
         tr = translator(language)
         key = doc['id'] if doc else None

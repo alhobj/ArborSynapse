@@ -24,7 +24,7 @@ def download(path):
 @lru_cache(maxsize=1)
 def catalogue():
     return {item['slug']: item for item in json.loads(download('catalog.json'))['trees']
-            if re.fullmatch(r'[a-z0-9][a-z0-9-]*', item['slug'])}
+            if re.fullmatch(r'no-vgs-[a-z0-9][a-z0-9-]*', item['slug'])}
 
 
 def load_profile(slug, language):

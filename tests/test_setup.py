@@ -19,7 +19,7 @@ class CourseSetupTest(unittest.TestCase):
             app.testing = True
             client = app.test_client()
             csv_data = 'id,type,topic,name,description,depends_on,aids,instruction\ncritical,skill,Kilder,Kildekritikk,Kritisk vurdering,,,\n'
-            catalog_data = json.dumps({'trees': [{'slug': 'history', 'title': 'Historie'}]})
+            catalog_data = json.dumps({'trees': [{'slug': 'no-vgs-history', 'title': 'Historie', 'division': 'vg2'}]})
             from server.studentdash.aiskilltrees import catalogue
             self.addCleanup(catalogue.cache_clear)
             with patch('server.studentdash.aiskilltrees.download',
@@ -27,7 +27,7 @@ class CourseSetupTest(unittest.TestCase):
                 self.assertIn('Historie', client.get('/setup').text)
                 with client.session_transaction() as session:
                     csrf = session['csrf_token']
-                fields = dict(csrf_token=csrf, tree='history', grade_scale='6',
+                fields = dict(csrf_token=csrf, tree='no-vgs-history', grade_scale='6',
                               name='Historie demo', roster='Elev A\nElev B')
                 self.assertEqual(client.post('/setup', data=dict(fields, tree='outside')).status_code, 400)
                 imported_tree = client.post('/setup', data=fields)
