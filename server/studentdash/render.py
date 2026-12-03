@@ -234,17 +234,25 @@ def course_tree_files(data, sid, report_name):
     if curriculum.get('id') != 'custom-course':
         return {}
     from .course_setup import course_nodes
-    from .curriculum import evidence_by_node
-    questions = {}
+    from .curriculum import ancestors, evidence_by_node, node_index
+    index = node_index(curriculum)
+    questions, seen = {}, set()
     for result in data.question_results:
-        if result.student_id != sid or result.status != 'graded' or result.score is None:
+        key = (result.assessment_id, result.question_id)
+        if result.student_id != sid or result.status != 'graded' or result.score is None or key in seen:
             continue
         question = data.questions[result.question_id]
-        for node_id in data.question_curriculum.get(question.id, []):
-            questions.setdefault(node_id, []).append(dict(
-                assessment=data.assessments[result.assessment_id].name,
-                date=data.assessments[result.assessment_id].date.isoformat(), number=question.number,
-                score=result.score, maximum=question.marks))
+        if not question.marks:
+            continue
+        seen.add(key)
+        assessment = data.assessments[result.assessment_id]
+        row = dict(assessment_id=assessment.id, assessment=assessment.name,
+                   date=assessment.date.isoformat(), number=question.number,
+                   score=result.score, maximum=question.marks)
+        topics = {parent for node in data.question_curriculum.get(question.id, [])
+                  if node in index for parent in ancestors(index, node)}
+        for node_id in topics:
+            questions.setdefault(node_id, []).append(row)
     return {'course-tree.html': template_environment().get_template('course_tree.html').render(
         curriculum=curriculum, nodes=course_nodes(curriculum), back=quote(report_name),
         evidence=evidence_by_node(data, sid), questions=questions,

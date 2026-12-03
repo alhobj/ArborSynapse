@@ -128,6 +128,15 @@ function select(id) {
  drawEdges();
 }
 
+function evidenceLabel(id) {
+ const results = questions.get(id) || [];
+ if (!results.length) return tr('Not assessed','Ikke vurdert');
+ const assessments = new Set(results.map(result => result.assessment_id)).size;
+ if (results.length === 1) return tr('Limited evidence · 1 question','Lite vurderingsgrunnlag · 1 oppgave');
+ if (assessments === 1) return results.length + tr(' questions from 1 assessment',' oppgaver fra 1 vurdering');
+ return results.length + tr(' questions from ',' oppgaver fra ') + assessments + tr(' assessments',' vurderinger');
+}
+
 function showDetails() {
  inspector.replaceChildren();
  const node = index.get(selected)?.node;
@@ -139,7 +148,8 @@ function showDetails() {
  const marks = evidence.get(node.id);
  if (!editor) {
   inspector.append(el('p', marks?.maximum ? scoreText(marks.score, marks.maximum) + tr(' marks',' poeng')
-    : tr('No graded evidence','Ingen registrerte poeng')));
+    : evidenceLabel(node.id)));
+  if (marks?.maximum) inspector.append(el('p', evidenceLabel(node.id)));
  }
  if (editor) {
   const label = el('label');
@@ -191,18 +201,23 @@ function showDetails() {
   inspector.append(list);
  }
  const assessments = new Map();
- const results = questions.get(node.id) || [];
- if (results.length) inspector.append(el('p', results.length + tr(' assessed questions',' vurderte oppgaver')));
  for (const result of questions.get(node.id) || []) {
-  const title = [result.assessment, result.date].filter(Boolean).join(' · ');
-  if (!assessments.has(title)) assessments.set(title, []);
-  assessments.get(title).push(result);
+  if (!assessments.has(result.assessment_id)) assessments.set(result.assessment_id, []);
+  assessments.get(result.assessment_id).push(result);
  }
- for (const [title, results] of assessments) {
-  inspector.append(el('h3', title));
+ if (assessments.size) inspector.append(el('h3', tr('Results over time','Resultater over tid')));
+ const timeline = [...assessments.values()].sort((a, b) => a[0].date.localeCompare(b[0].date));
+ for (const results of timeline) {
+  const first = results[0];
+  const date = new Intl.DateTimeFormat(nb ? 'nb-NO' : 'en', {dateStyle:'medium', timeZone:'UTC'}).format(new Date(first.date));
+  const score = results.reduce((sum, result) => sum + result.score, 0);
+  const maximum = results.reduce((sum, result) => sum + result.maximum, 0);
+  const details = el('details');
+  details.append(el('summary', date + ' · ' + first.assessment + ' · ' + scoreText(score, maximum)));
   const list = el('ul');
   for (const result of results) list.append(el('li', tr('Question ','Oppgave ') + result.number + ' · ' + scoreText(result.score, result.maximum)));
-  inspector.append(list);
+  details.append(list);
+  inspector.append(details);
  }
 }
 
@@ -277,7 +292,7 @@ function render() {
    if (node.code) copy.append(el('small',node.code));
    copy.append(el('strong',node.label));
    if (covered.has(node.id)) copy.append(el('small',tr('Covered in class','Gjennomgått i timen')));
-   if (showMarks && !marks?.maximum) copy.append(el('small',tr('No graded evidence','Ingen registrerte poeng')));
+   if (showMarks) copy.append(el('small', evidenceLabel(node.id)));
    card.append(copy);
    if (showMarks) {
     const ring = el('span','',marks?.maximum ? 'ring' : 'ring empty');
