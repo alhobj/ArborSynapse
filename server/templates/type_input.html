@@ -1,0 +1,38 @@
+<label for="{{ type_id }}">{{ tr('Assessment type', 'Vurderingsform') }}</label>
+<select id="{{ type_id }}" name="assessment_type">
+  {% for key, label in assessment_options.items() %}
+    <option value="{{ key }}"{% if key == selected_type %} selected{% endif %}>{{ label }}</option>
+  {% endfor %}
+  {% if selected_type and selected_type not in assessment_options %}
+    <option value="{{ selected_type }}" selected>{{ type_label(selected_type, tr) }}</option>
+  {% endif %}
+  <option value="">{{ tr('Custom assessment type…', 'Egen vurderingsform …') }}</option>
+</select>
+<label hidden>{{ tr('Name of assessment type', 'Navn på vurderingsform') }}
+  <input type="text" maxlength="80" required disabled>
+</label>
+<script>
+(() => {
+  const select = document.getElementById({{ type_id|tojson }});
+  const label = select.nextElementSibling;
+  const input = label.querySelector('input');
+  function update() {
+    const custom = select.value === '';
+    label.hidden = !custom;
+    input.disabled = !custom;
+    if (custom) {
+      select.removeAttribute('name');
+      input.name = 'assessment_type';
+    } else {
+      input.removeAttribute('name');
+      select.name = 'assessment_type';
+    }
+  }
+  select.addEventListener('change', () => {
+    update();
+    if (!input.disabled) input.focus();
+  });
+  update();
+  window.addEventListener('pageshow', update);
+})();
+</script>

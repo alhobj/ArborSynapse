@@ -34,7 +34,7 @@ def syllabus_prompt(subject, book, guidance, language):
     )
     if language == 'nb':
         instructions = (
-            f'Lag et fagkart for {subject} på norsk bokmål (Norwegian Bokmål) basert på vedlagt læreplan. '
+            f'Lag et fagtre for {subject} på norsk bokmål (Norwegian Bokmål) basert på vedlagt læreplan. '
             'Svar med ett JSON-objekt. Behold feltnavnene i eksempelet. '
             'Del læreplanen inn i hovedemner og underemner som kan vurderes hver for seg. '
             'Bruk korte titler, behold offisielle koder og oppgi sidetall eller avsnitt i reference. '
@@ -48,7 +48,7 @@ def syllabus_prompt(subject, book, guidance, language):
             'Ikke ta med elevnavn, poeng, fasit eller personopplysninger.'
         )
         instructions += (
-            ' For LK20: Bruk kompetansemålene til å avgrense fagkartet og foreslå handlingsverb. '
+            ' For LK20: Bruk kompetansemålene til å avgrense fagtreet og foreslå handlingsverb. '
             'Bruk Om faget til egne kategorier for kjerneelementer (core_elements), grunnleggende ferdigheter '
             '(basic_skills) og tverrfaglige temaer (cross_curricular_themes). Bruk betegnelsene fra det aktuelle '
             'faget, og utelat kategorier som mangler kilder. Bruk overordnet del og fagets sentrale verdier '
@@ -172,7 +172,8 @@ def editable_course(profile):
 def check_course_update(doc, profile):
     """Keep historical evidence resolvable by stable topic and category IDs."""
     allowed = node_index(profile['curriculum'])
-    used = set(doc.get('learning', {}).get('covered_course_topics', []))
+    learning = doc.get('learning', {})
+    used = set(learning.get('covered_course_topics', [])) | set(learning.get('course_practice', {}))
     for assessment in doc['assessments']:
         for question in assessment['questions']:
             used.update(question.get('curriculum_nodes', []))

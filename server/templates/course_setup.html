@@ -28,7 +28,7 @@
 {% endif %}
 {% if profile %}
 <section class="card">
-<h2>{{ '3. Kontroller fagkart og kategorier' if nb else '3. Review the tree and classifications' }}</h2>
+<h2>{{ '3. Kontroller fagtre og kategorier' if nb else '3. Review the tree and classifications' }}</h2>
 <p>{{ 'Rediger JSON og forhåndsvis på nytt hvis noe må korrigeres.' if nb else 'Edit the JSON and preview again if anything needs correction.' }}</p>
 {{ topic_list(nodes) }}
 <dl>{% for key, items in profile.categories.items() %}<dt><strong>{{ profile.category_options[key].label }}</strong></dt><dd>{{ items|join(' · ') }}</dd>{% endfor %}</dl>

@@ -1,9 +1,10 @@
-"""Metadata-only ChatGPT proposals, editable previews and non-destructive imports."""
+"""Metadata-only AI proposals, editable previews and non-destructive imports."""
 from copy import deepcopy
 from datetime import date, datetime, timezone
 import json
 import re
 
+from .assessment_types import type_key
 from .assessment_import import import_profile
 from .entry import EntryError, identifier, prepare_assessment, text
 from .import_suggestions import curriculum_nodes
@@ -17,7 +18,7 @@ def prompt(doc, assessment_type='assessment'):
     levels = level_settings(doc)
     example = dict(schema=SCHEMA, class_id=doc['id'], assessment_id=None,
         confidence=dict(enabled=True, min=1, max=5), assessment_type=assessment_type, name='Assessment name', date=date.today().isoformat(), questions=[dict(number='1a', marks=1 if assessment_type == 'exit_ticket' else 2,
-        tags={c: [] for c in profile['categories']}, curriculum_nodes=[], scope=levels['single'], name='')])
+        tags={c: [] for c in profile['categories']}, curriculum_nodes=[], scope=levels['single'], name='', mapping_reason='')])
     nodes = curriculum_nodes(profile)
     chemistry = (profile.get('curriculum') or {}).get('id') == 'chemistry-2025'
     statement_guidance = (
@@ -70,17 +71,18 @@ def prompt(doc, assessment_type='assessment'):
             'For poengoppgaver oppgir du trykte makspoeng. Bruk null hvis makspoengene er ukjente. '
             'Vurderingsformen kan velges i forhåndsvisningen. '
             'Les oppgaven sammen med felles innledning, figurer, svaralternativer og eventuelle retteanvisninger. '
-            'Finn først hva som faktisk gir poeng. Sammenlign det med de oppgitte fagkartnodene og velg '
+            'Finn først hva som faktisk gir poeng. Sammenlign det med de oppgitte fagtrenodene og velg '
             'den mest presise ID-en som dekker hovedinnholdet, også når oppgaven bruker andre ord enn nodetittelen. '
             'Velg en overordnet node bare når den dekker det som vurderes, og ingen mer presis node passer. '
-            'Bruk tom liste hvis innholdet mangler i fagkartet eller oppgaven gir for lite informasjon. '
+            'Bruk tom liste hvis innholdet mangler i fagtreet eller oppgaven gir for lite informasjon. '
             'Ikke koble en oppgave til et emne bare fordi det nevnes i teksten. '
-            'Velg handlingsverb uavhengig av fagkartet. Tolk instruksen også når verbet er underforstått. '
+            'Velg handlingsverb uavhengig av fagtreet. Tolk instruksen også når verbet er underforstått. '
             'En oppgave som ber eleven ordne størrelser, kan for eksempel passe til «Sorter» eller «Ranger» '
             'hvis en av verdiene er konfigurert. Bruk bare verdier fra listen. '
             'Vurder hver kategori ut fra hva eleven må vise. Merk for eksempel forsøksplanlegging bare '
             'hvis eleven faktisk må planlegge et forsøk. La kategorier uten grunnlag stå tomme. '
-            'Gå over oppgaver uten fagkartkobling og uten handlingsverb en gang til før du svarer. '
+            'Forklar kort i mapping_reason hvorfor den valgte noden passer, eller hvorfor ingen node passer. '
+            'Gå over oppgaver uten fagtrekobling og uten handlingsverb en gang til før du svarer. '
             'Sett scope til en tom streng hvis klassen mangler nivåvalg. '
             'Bruk gjerne et kort oppgavenavn. Utelat full oppgavetekst, fasit og elevopplysninger. '
             'Utelat egenvurdering fra oppgavelisten. Bruk confidence med enabled=true, min=1 '
@@ -104,7 +106,7 @@ def prompt(doc, assessment_type='assessment'):
         f'Write assessment and question labels in {output_language}. Keep JSON fields, codes and allowed vocabulary verbatim. '
         if output_language else ''
     )
-    return (language_guidance + 'Create assessment METADATA for Studentdash from the attached test paper. '
+    return (language_guidance + 'Create assessment METADATA for ArborSynapse from the attached test paper. '
         'Return one JSON object only, following the exact schema below. '
         'Include only individually scored questions/subparts, preserving their exact labels (including * prefixes). '
         'Do not include parent subtotals as additional questions or count marks twice. '
@@ -118,14 +120,14 @@ def prompt(doc, assessment_type='assessment'):
         'student information, individual confidence ratings, context entries or review checkboxes. '
         'The optional name is a short label, not question text. '
         'Include every configured classification category, including action verbs when configured; multiple tags are arrays. '
-        'Use exact configured category/tag values. assessment_type must be assessment or exit_ticket; keep the selected type below. '
+        'Use exact configured category/tag values. keep the selected assessment_type below. '
         'Leave uncertain classifications as empty arrays and unknown scope as an empty string; never invent them. '
         + statement_guidance + command_guidance +
         'Use only configured curriculum node IDs; never infer parents by splitting syllabus codes. '
         'If maximum marks cannot be determined, use null so the teacher can correct them in the preview. '
-        'Use the assessment date below unless I specify another; it is editable in Studentdash. '
+        'Use the assessment date below unless I specify another; it is editable in ArborSynapse. '
         'Selected class/course: ' + doc['name'] + '. '
-        'Keep class_id exactly as given. Leave assessment_id null for a new import: Studentdash manages stable IDs '
+        'Keep class_id exactly as given. Leave assessment_id null for a new import: ArborSynapse manages stable IDs '
         'and recognizes repeated name/date imports. For an explicit update, use an existing ID listed below.\n\n'
         'JSON schema/example (return all scored parts, not just this example):\n' + json.dumps(example, indent=2) +
         '\n\nAllowed categories and tags:\n' + json.dumps(profile['categories'], indent=2) +
@@ -166,9 +168,11 @@ def parse(raw, key):
         raise EntryError('Use metadata fields only: schema, class_id, assessment_id, name, date, questions, assessment_type, optional confidence.')
     if payload.get('assessment_id') is not None and not isinstance(payload['assessment_id'], str):
         raise EntryError('assessment_id must be an existing ID or null.')
-    from .assessment_types import TYPES
-    if not isinstance(payload.get('assessment_type', 'assessment'), str) or payload.get('assessment_type', 'assessment') not in TYPES:
-        raise EntryError('assessment_type must be assessment or exit_ticket.')
+    if 'assessment_type' in payload:
+        try:
+            payload['assessment_type'] = type_key(payload['assessment_type'])
+        except ValueError as exc:
+            raise EntryError(str(exc)) from exc
     if 'confidence' in payload:
         from .confidence import configuration
         configuration(payload['confidence'])
@@ -176,7 +180,7 @@ def parse(raw, key):
     if not isinstance(questions, list) or not 1 <= len(questions) <= 200:
         raise EntryError('Include 1–200 individually scored questions.')
     for i, q in enumerate(questions, 1):
-        if not isinstance(q, dict) or set(q) - {'number', 'marks', 'tags', 'curriculum_nodes', 'scope', 'name', 'mode'}:
+        if not isinstance(q, dict) or set(q) - {'number', 'marks', 'tags', 'curriculum_nodes', 'scope', 'name', 'mode', 'mapping_reason', 'mapping_review'}:
             raise EntryError(f'Question {i}: include only number, marks, tags, curriculum_nodes, scope, optional name and optional mode.')
         if not isinstance(q.get('number'), str) or not isinstance(q.get('name', ''), str) or not isinstance(q.get('scope', ''), str):
             raise EntryError(f'Question {i}: label, optional name and scope must be text.')
@@ -185,6 +189,9 @@ def parse(raw, key):
         tags = q.setdefault('tags', {})
         if not isinstance(tags, dict) or any(not isinstance(v, list) or any(not isinstance(t, str) for t in v) for v in tags.values()):
             raise EntryError(f'Question {i}: tags must map categories to arrays of text values.')
+        if q.get('mapping_review', '') not in ('', 'unlinked', 'missing_topic'):
+            raise EntryError('Choose a valid curriculum review status.')
+        q['mapping_reason'] = text(q.get('mapping_reason', ''), 'Mapping reason', 500)
         nodes = q.setdefault('curriculum_nodes', [])
         if not isinstance(nodes, list) or any(not isinstance(n, str) for n in nodes):
             raise EntryError(f'Question {i}: curriculum_nodes must contain configured node IDs.')
@@ -225,7 +232,7 @@ def proposal(doc, payload):
                 raise EntryError(f'Question {raw["number"]}: {category} permits only one tag.')
             if values:
                 tags[category] = list(dict.fromkeys(values))
-        links = raw.get('curriculum_nodes') or previous.get('curriculum_nodes', [])
+        links = [] if raw.get('mapping_review') else (raw.get('curriculum_nodes') or previous.get('curriculum_nodes', []))
         name = text(raw.get('name', ''), 'Short question name', 200)
         questions.append(dict(id=previous.get('id'), number=raw['number'], marks=raw.get('marks'), mode=raw.get('mode', previous.get('mode', 'points')),
             text=previous.get('text', name), tags=tags, curriculum_nodes=links,

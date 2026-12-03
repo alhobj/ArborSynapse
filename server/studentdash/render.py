@@ -234,19 +234,29 @@ def course_tree_files(data, sid, report_name):
     if curriculum.get('id') != 'custom-course':
         return {}
     from .course_setup import course_nodes
-    from .curriculum import evidence_by_node
-    questions = {}
+    from .curriculum import ancestors, evidence_by_node, node_index
+    index = node_index(curriculum)
+    questions, seen = {}, set()
     for result in data.question_results:
-        if result.student_id != sid or result.status != 'graded' or result.score is None:
+        key = (result.assessment_id, result.question_id)
+        if result.student_id != sid or result.status != 'graded' or result.score is None or key in seen:
             continue
         question = data.questions[result.question_id]
-        for node_id in data.question_curriculum.get(question.id, []):
-            questions.setdefault(node_id, []).append(dict(
-                assessment=data.assessments[result.assessment_id].name, number=question.number,
-                score=result.score, maximum=question.marks))
+        if not question.marks:
+            continue
+        seen.add(key)
+        assessment = data.assessments[result.assessment_id]
+        row = dict(assessment_id=assessment.id, assessment=assessment.name,
+                   date=assessment.date.isoformat(), number=question.number,
+                   score=result.score, maximum=question.marks)
+        topics = {parent for node in data.question_curriculum.get(question.id, [])
+                  if node in index for parent in ancestors(index, node)}
+        for node_id in topics:
+            questions.setdefault(node_id, []).append(row)
     return {'course-tree.html': template_environment().get_template('course_tree.html').render(
         curriculum=curriculum, nodes=course_nodes(curriculum), back=quote(report_name),
         evidence=evidence_by_node(data, sid), questions=questions,
+        practice=data.learning_settings.get('course_practice', {}),
         covered=data.learning_settings.get('covered_course_topics', []),
         node_labels={node['id']: node['label'] for node in curriculum['nodes']})}
 
@@ -295,15 +305,16 @@ def render_student(data, sid, include_examples=True, state=None, **context):
     if data.learning_settings.get('class_based') or data.learning_settings.get('metadata_only'):
         from .metadata_report import evidence
         student = build_dashboard(data, sid, False, workspace_state=state)
-        from .assessment_types import filtered, TYPES
+        from .assessment_types import filtered, type_options
+        types = type_options((a.assessment_type for a in student.history), translator((data.curriculum or {}).get('language')))
         reports = []
-        for kind in ['', *TYPES]:
+        for kind in ['', *types]:
             selected = filtered(data, kind)
             view = build_dashboard(selected, sid, False, workspace_state=state)
             reports.append(dict(kind=kind, student=view, report=evidence(selected, sid)))
         curriculum = data.curriculum or {}
         return template_environment().get_template('metadata_student.html').render(
-            student=student, reports=reports, assessment_types=TYPES,
+            student=student, reports=reports, assessment_types=types,
             show_grades=data.learning_settings.get('grade_scale', 7) != 0,
             class_name=data.students[sid].class_name,
             student_name=data.students[sid].name,
@@ -363,7 +374,7 @@ def generate_dashboards(config, include_examples=True):
     tree_link = ('chemistree.html', 'Chemistree') if is_chemistry else ('mathtree.html', 'Mathtree')
     if (data.curriculum or {}).get('id') == 'custom-course':
         tree_builder = course_tree_files
-        tree_link = ('course-tree.html', 'Fagkart' if data.curriculum.get('language') == 'nb' else 'Course tree')
+        tree_link = ('course-tree.html', 'Fagtre' if data.curriculum.get('language') == 'nb' else 'Course tree')
     student_paths = dashboard_filenames(data, config.output)
     for sid, filename in student_paths.items():
         path = Path(filename)
@@ -379,6 +390,7 @@ def generate_dashboards(config, include_examples=True):
         previous = json.loads(manifest_path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         previous = {}
+    changed_files = []
     with TemporaryDirectory(prefix='.studentdash-', dir=output) as staging:
         for name, content in {**assets, **pages}.items():
             target = output / name
@@ -391,6 +403,7 @@ def generate_dashboards(config, include_examples=True):
             temporary = Path(staging) / 'export'
             temporary.write_bytes(payload)
             temporary.replace(target)
+            changed_files.append(name)
     # Only remove obsolete generated filenames inside the explicitly configured output.
     current_names = {name.casefold() for name in pages}
     for name in previous.get('pages', {}):
@@ -410,6 +423,7 @@ def generate_dashboards(config, include_examples=True):
                     **saved_dashboard_paths(output, data.learning_settings.get('class_id')),
                     **(student_paths if data.learning_settings.get('class_based') else {}),
                 },
+                'changed_files': sorted(changed_files),
                 'pages': {name: hashlib.sha256(html.encode('utf-8')).hexdigest() for name, html in pages.items()}}
     with TemporaryDirectory(prefix='.studentdash-', dir=output) as staging:
         staged_manifest = Path(staging) / 'generation.json'

@@ -22,7 +22,7 @@ def prompt(doc, draft=None):
                    tags={category: [] for category in profile['categories']}, curriculum_nodes=[], notes='')])
     context = [dict(number=n['number'], text=n['text'], marks=n['marks'], scorable=n['scorable'])
                for n in draft['nodes']] if draft else []
-    return ('Prepare this assessment for import into Studentdash. I am attaching the test paper and mark scheme. '
+    return ('Prepare this assessment for import into ArborSynapse. I am attaching the test paper and mark scheme. '
             'Use both documents to identify every question/subpart, its exact label, readable question text, '
             'maximum marks and classifications. Use the mark scheme to check marks and intended skills, '
             'but do not include answers or marking instructions in question text. Do not include student data. '
@@ -48,7 +48,7 @@ def prompt(doc, draft=None):
 
 def parse_response(raw, key):
     if not isinstance(raw, str) or not raw.strip() or len(raw.encode('utf-8')) > 1_000_000:
-        raise EntryError('Paste a non-empty ChatGPT JSON response of at most 1 MB.')
+        raise EntryError('Paste a non-empty JSON response from your chosen AI tool (at most 1 MB).')
     value = raw.strip()
     fence = re.fullmatch(r'```(?:json)?\s*\n(.*?)\n```', value, re.S | re.I)
     if fence:
@@ -72,7 +72,7 @@ def parse_response(raw, key):
     if not isinstance(payload, dict) or payload.get('schema') != SCHEMA or payload.get('class_id') != key:
         raise EntryError('Use the prompt for this class. The response needs the matching schema and class_id.')
     if set(payload) - {'schema', 'class_id', 'title', 'date', 'description', 'document_total', 'questions'}:
-        raise EntryError('The response contains unsupported fields. Ask ChatGPT to follow the provided JSON format exactly.')
+        raise EntryError('The response contains unsupported fields. Ask your chosen AI tool to follow the provided JSON format exactly.')
     questions = payload.get('questions')
     if not isinstance(questions, list) or not 1 <= len(questions) <= 250:
         raise EntryError('The response needs 1–250 questions/context entries.')
@@ -109,7 +109,7 @@ def save_response(store, key, raw, version, did=None):
     if original and original['status'] != 'draft':
         raise EntryError('This assessment has already been created. Start a new import or edit the existing assessment.')
     draft = deepcopy(original) if original else dict(id=identifier(), status='draft', nodes=[],
-        profile=import_profile(doc), source=dict(filename='chatgpt-assessment.json', method='teacher-pasted-json'),
+        profile=import_profile(doc), source=dict(filename='ai-assessment.json', method='teacher-pasted-json'),
         extraction=dict(warnings=[], blocks=[], instructions=[]))
     by_number = {n['number']: n['id'] for n in draft['nodes']}
     labels = {q['number'].strip(): by_number.get(q['number'].strip()) or identifier() for q in payload['questions']}
@@ -129,7 +129,7 @@ def save_response(store, key, raw, version, did=None):
         node['warnings'] = [q['notes']] if q.get('notes') else []
     draft['extraction']['document_total'] = payload.get('document_total')
     draft['extraction']['warnings'] = list(dict.fromkeys(draft['extraction'].get('warnings', []) +
-        ['ChatGPT-generated proposal: compare question text, figures, marks and classifications with the test and mark scheme before creating the assessment.']))
+        ['Proposal from your chosen AI tool: compare question text, figures, marks and classifications with the test and mark scheme before creating the assessment.']))
     # Structural errors are actionable on paste; missing marks can be corrected in the normal review.
     report = validation(draft)
     structural = [error for error in report['errors'] if not error.endswith(': enter positive maximum marks.')]
@@ -146,5 +146,5 @@ def save_response(store, key, raw, version, did=None):
         doc.setdefault('import_drafts', []).append(draft)
     else:
         doc['import_drafts'][doc['import_drafts'].index(original)] = draft
-    store.save(doc, version, source=(source_id, 'chatgpt-assessment.json', 'application/json', content))
+    store.save(doc, version, source=(source_id, 'ai-assessment.json', 'application/json', content))
     return draft['id']

@@ -148,7 +148,7 @@ def register_tree_export(app, store, base_config):
                                 '<!doctype html><meta charset="utf-8">'
                                 f'<meta http-equiv="refresh" content="0;url={report_url}">'
                                 f'<a href="{report_url}">Open student report</a>')
-                    atomic_text(target / 'Start Studentdash.cmd', '@echo off\r\nstart "" "%~dp0studentdash.html"\r\ncall "%~dp0Start.cmd"\r\n')
+                    atomic_text(target / 'Start ArborSynapse.cmd', '@echo off\r\nstart "" "%~dp0studentdash.html"\r\ncall "%~dp0Start.cmd"\r\n')
                     message = f'Exported one student: {len(classifications["questions"])} question parts with their saved classifications; {result["questions"]} graded parts also assigned to individual node rings. Share the student folder. Open {filename} to start.'
                 else:
                     doc['local_tree'] = settings

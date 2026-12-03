@@ -44,7 +44,20 @@
     row.addEventListener('change', count); count();
     row.addEventListener('click', event => {
       const action = event.target.dataset.action;
-      if (action === 'up' && row.previousElementSibling) body.insertBefore(row, row.previousElementSibling);
+      if (action === 'part') {
+        const base = row.querySelector('.question-number');
+        if (!base.value.trim()) { base.focus(); return; }
+        const prefix = base.value.trim() + '.';
+        const labels = new Set([...body.querySelectorAll('.question-number')].map(input => input.value.trim().toLowerCase()));
+        let part = 1;
+        while (labels.has((prefix + part).toLowerCase())) part++;
+        const related = [...body.rows].filter(candidate =>
+          candidate.querySelector('.question-number').value.trim().startsWith(prefix));
+        const anchor = related.at(-1) || row;
+        const newRow = add({number: prefix + part});
+        anchor.after(newRow);
+        newRow.querySelector('.scoring-mode').focus();
+      } else if (action === 'up' && row.previousElementSibling) body.insertBefore(row, row.previousElementSibling);
       else if (action === 'down' && row.nextElementSibling) body.insertBefore(row.nextElementSibling, row);
       else if (action === 'remove' && confirm(tr('Remove this question? Saved marks prevent removal until cleared.', 'Vil du fjerne oppgaven? Tøm eventuelle registrerte resultater først.'))) row.remove();
       else return;
@@ -75,7 +88,7 @@
         text: row.querySelector('.question-text').value, curriculum: row.querySelector('.curriculum').value, tags};
     });
     const confidence = {confidence: {enabled:document.querySelector('#assessment-confidence').checked,min:1,max:5}};
-    document.querySelector('#payload').value = JSON.stringify({...confidence, assessment_type: document.querySelector('#assessment-type').value, name: document.querySelector('#assessment-name').value,
+    document.querySelector('#payload').value = JSON.stringify({...confidence, assessment_type: document.getElementById('assessment-form').elements.namedItem('assessment_type').value, name: document.querySelector('#assessment-name').value,
       date: document.querySelector('#assessment-date').value, description: document.querySelector('#description').value,
       participants: [...document.querySelectorAll('.participant:checked')].map(i => i.value), questions});
     dirty = false;

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="{{ curriculum.language }}">
-<head>
+<head>{% include 'favicon.html' %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ curriculum.label }}</title>
@@ -10,14 +10,29 @@
 *{box-sizing:border-box}body{margin:0}main{max-width:1800px;margin:auto;padding:clamp(.75rem,2vw,1.5rem)}header{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:1rem}h1{font-size:clamp(1.65rem,3vw,2.5rem);margin:.3rem 0 0}header p{margin:.25rem 0;color:var(--muted)}a{color:var(--accent)}button,input,select{font:inherit;color:inherit}button,input[type=search],select{border:1px solid var(--line);border-radius:.45rem;background:var(--card);padding:.4rem .6rem}button,summary{cursor:pointer}button:hover{background:var(--selected)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}input[type=checkbox]{accent-color:var(--accent)}[hidden]{display:none!important}
 .workspace{display:grid;grid-template-columns:minmax(12rem,15rem) minmax(0,1fr) minmax(13rem,19rem);gap:1rem;align-items:start}.panel,.viewport{border:1px solid var(--line);border-radius:.75rem}.panel{background:var(--card);padding:1rem}.controls{display:grid;gap:.65rem}.controls label:has(select,input[type=search]){display:grid;gap:.25rem}.controls :is(input[type=search],select){width:100%}.controls details{border-top:1px solid var(--line);padding-top:.55rem}.coverage-list{max-height:36vh;overflow:auto;margin:.4rem 0}.coverage-list label{display:flex;gap:.35rem;align-items:start;padding:.15rem}.coverage-list summary{font-weight:650}.coverage-list details{border:0;padding:0}.coverage-list details div{padding-left:.65rem}.zoom{display:flex;gap:.3rem;flex-wrap:wrap}.viewport{min-height:65vh;background:var(--canvas);overflow:auto;max-height:76vh}.map{position:relative;padding:1rem;min-width:16rem}.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.groups{display:grid;gap:1.2rem}.group{position:relative}.group h2{font-size:.9rem;color:var(--muted);margin:0 0 .5rem}.group h2 button{font-weight:700;padding:.2rem .4rem;border-color:transparent;background:transparent}.group h2 button[aria-pressed=true]{border-color:var(--accent)}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--node-width,13rem)),1fr));gap:.75rem}.node{display:flex;align-items:center;justify-content:space-between;gap:.55rem;min-height:6rem;border-inline-start:.65rem solid var(--band,var(--accent));text-align:left;padding:.55rem .65rem;overflow-wrap:anywhere}.node.covered{background:var(--covered)}.node[aria-pressed=true]{background:var(--selected);outline:2px solid var(--accent);outline-offset:-2px}.node-copy{display:grid;gap:.2rem}.node small,#inspector p,#graph-status{color:var(--muted)}.node strong{line-height:1.2}.ring{flex:none;width:3.3rem;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--earned) var(--fraction),var(--remaining) 0);font-size:.73rem;font-weight:700}.ring.empty{background:var(--empty);color:var(--muted)}.ring span{width:77%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--card)}#inspector h2{line-height:1.2;margin:0 0 .65rem;overflow-wrap:anywhere}#inspector ul{padding-inline-start:1.2rem}#inspector li{margin:.3rem 0;overflow-wrap:anywhere}#graph-status{font-size:.86rem;margin:.25rem 0 0}.edge{stroke:var(--muted);opacity:.55;stroke-width:1.5;fill:none}
 @media(max-width:980px){.workspace{grid-template-columns:12rem minmax(0,1fr)}#inspector{grid-column:2}.viewport{min-height:45vh}}@media(max-width:620px){.workspace{grid-template-columns:1fr}#inspector{grid-column:auto}.viewport{min-height:18rem;max-height:60vh}}
+#practice-dialog{width:min(56rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:clamp(1rem,3vw,2rem);box-sizing:border-box;border:1px solid var(--line);border-radius:1rem;background:var(--card);color:var(--ink)}
+#practice-dialog::backdrop{background:rgba(8,23,20,.66)}
+#practice-dialog h2{margin:0}
+#practice-topic{margin:.4rem 0 1rem;overflow-wrap:anywhere}
+#practice-note{display:block;width:100%;box-sizing:border-box;min-height:clamp(8rem,36vh,23rem);padding:.75rem;border:1px solid var(--line);border-radius:.5rem;background:var(--card);color:inherit;font:inherit;resize:vertical}
+.practice-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}
+#practice-save{background:var(--ink);color:var(--card)}
+#practice-delete{margin-inline-start:auto}
+.practice-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
+{% if editor %}{% include 'teacher_navigation.html' %}{% endif %}
 {% set nb = curriculum.language == 'nb' %}
+{% if not editor %}
+  {% set report_href = back %}{% set tree_href = '#course-header' %}{% set on_tree = true %}
+  {% include 'student_nav.html' %}
+{% endif %}
 {% macro t(en, no) %}{{ no if nb else en }}{% endmacro %}
-<header><div>
-<a href="{{ back }}">← {{ t('Back to class','Tilbake til klassen') if editor else t('Assessment report','Vurderingsrapport') }}</a>
+<header id="course-header"><div>
+{% if editor %}<a href="{{ back }}">← {{ t('Back to class','Tilbake til klassen') }}</a>{% endif %}
 <h1>{{ curriculum.label }}</h1>
+
 {% if curriculum.textbook %}<p>{{ curriculum.textbook }}</p>{% endif %}
 </div><button id="theme" type="button" aria-pressed="false">{{ t('Dark mode','Mørk modus') }}</button></header>
 {% macro branches(items) %}
@@ -28,16 +43,18 @@
 {% endfor %}
 {% endmacro %}
 <div class="workspace">
-<aside class="panel controls" aria-label="{{ t('Map controls','Innstillinger for fagkartet') }}">
+<aside class="panel controls" aria-label="{{ t('Map controls','Innstillinger for fagtreet') }}">
 <label>{{ t('Find a topic','Finn et emne') }}<input id="search" type="search"></label>
 <label>{{ t('Main topic','Hovedemne') }}<select id="group"><option value="">{{ t('All topics','Alle emner') }}</option>{% for node in nodes %}<option value="{{ node.id }}">{{ node.label }}</option>{% endfor %}</select></label>
 <label><input type="checkbox" id="connections"> {{ t('Show connections','Vis forbindelser') }}</label>
 <label><input type="checkbox" id="covered-only"> {{ t('Hide topics not covered in class','Skjul emner som ikke er gjennomgått') }}</label>
-{% if not editor %}
+{% if editor %}
+<button type="button" id="class-marks" aria-pressed="false">{{ t('Show student results','Vis elevresultater') }}</button>
+{% else %}
 <label><input type="checkbox" id="assessed-only"> {{ t('Hide unassessed topics','Skjul emner uten poeng') }}</label>
 <label><input type="checkbox" id="marks" checked> {{ t('Show assessment marks','Vis vurderingspoeng') }}</label>
 {% endif %}
-<div class="zoom"><button type="button" id="smaller" aria-label="{{ t('Smaller cards','Mindre kort') }}">−</button><button type="button" id="larger" aria-label="{{ t('Larger cards','Større kort') }}">+</button><button type="button" id="fit">{{ t('Fit map','Tilpass kartet') }}</button></div>
+<div class="zoom"><button type="button" id="smaller" aria-label="{{ t('Smaller cards','Mindre kort') }}">−</button><button type="button" id="larger" aria-label="{{ t('Larger cards','Større kort') }}">+</button><button type="button" id="fit">{{ t('Fit map','Tilpass treet') }}</button></div>
 <button type="button" id="clear">{{ t('Clear selection','Fjern valg') }}</button>
 <p id="graph-status" role="status"></p>
 {% if editor %}
@@ -51,16 +68,39 @@
 {% if saved %}<p role="status">{{ t('Coverage saved.','Gjennomgåtte emner er lagret.') }}</p>{% endif %}
 {% endif %}
 </aside>
-<section class="viewport" id="course-graph" aria-label="{{ t('Graphical course tree','Grafisk fagkart') }}">
+<section class="viewport" id="course-graph" aria-label="{{ t('Graphical course tree','Grafisk fagtre') }}">
 <div class="map"><svg aria-hidden="true"></svg><div class="groups"></div></div>
-<noscript>{{ t('Enable JavaScript to use the course tree.','Aktiver JavaScript for å bruke fagkartet.') }}</noscript>
+<noscript>{{ t('Enable JavaScript to use the course tree.','Aktiver JavaScript for å bruke fagtreet.') }}</noscript>
 </section>
 <aside class="panel" id="inspector" aria-live="polite"></aside>
 </div>
+{% if curriculum.external_source %}
+<footer style="margin-top:1.5rem"><small>{{ t('Source', 'Kilde') }} · <a href="{{ curriculum.external_source.url }}">AI Skill Trees</a>{% if curriculum.external_source.author %} · {{ curriculum.external_source.author }}{% endif %}{% if curriculum.external_source.license %} · {{ curriculum.external_source.license }}{% endif %}</small></footer>
+{% endif %}
+{% if editor %}
+<dialog id="practice-dialog" aria-labelledby="practice-title" aria-describedby="practice-topic">
+<form method="post">
+<input type="hidden" name="action" value="practice">
+<input type="hidden" name="node" id="practice-node">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="version" value="{{ version }}">
+<h2 id="practice-title">{{ t('Practice suggestion','Forslag til øving') }}</h2>
+<p id="practice-topic"></p>
+<label for="practice-note">{{ t('What should the student practise?','Hva kan eleven øve på?') }}</label>
+<textarea id="practice-note" name="practice" maxlength="1500" autofocus></textarea>
+<div class="practice-actions">
+<button id="practice-save" type="submit">{{ t('Save','Lagre') }}</button>
+<button id="practice-cancel" type="button">{{ t('Cancel','Avbryt') }}</button>
+<button id="practice-delete" type="submit" name="delete_practice" value="1">{{ t('Delete','Slett') }}</button>
+</div>
+</form>
+</dialog>
+{% endif %}
 </main>
 <script>
 const nodes = {{ nodes|tojson }};
 const evidence = new Map(Object.entries({{ evidence|tojson }}));
+const practice = new Map(Object.entries({{ practice|default({})|tojson }}));
 const questions = new Map(Object.entries({{ questions|tojson }}));
 const covered = new Set({{ covered|tojson }});
 const nb = document.documentElement.lang === 'nb';
@@ -126,6 +166,23 @@ function select(id) {
  drawEdges();
 }
 
+function classMarksVisible() {
+ return byId('class-marks')?.getAttribute('aria-pressed') === 'true';
+}
+
+function evidenceLabel(id) {
+ if (editor) {
+  const count = evidence.get(id)?.count || 0;
+  return count ? count + (count === 1 ? tr(' graded answer',' vurdert svar') : tr(' graded answers',' vurderte svar')) : tr('Not assessed','Ikke vurdert');
+ }
+ const results = questions.get(id) || [];
+ if (!results.length) return tr('Not assessed','Ikke vurdert');
+ const assessments = new Set(results.map(result => result.assessment_id)).size;
+ if (results.length === 1) return tr('Limited evidence · 1 question','Lite vurderingsgrunnlag · 1 oppgave');
+ if (assessments === 1) return results.length + tr(' questions from 1 assessment',' oppgaver fra 1 vurdering');
+ return results.length + tr(' questions from ',' oppgaver fra ') + assessments + tr(' assessments',' vurderinger');
+}
+
 function showDetails() {
  inspector.replaceChildren();
  const node = index.get(selected)?.node;
@@ -135,9 +192,10 @@ function showDetails() {
  }
  inspector.append(el('h2', node.code ? node.code + ' · ' + node.label : node.label));
  const marks = evidence.get(node.id);
- if (!editor) {
+ if (!editor || classMarksVisible()) {
   inspector.append(el('p', marks?.maximum ? scoreText(marks.score, marks.maximum) + tr(' marks',' poeng')
-    : tr('No graded evidence','Ingen registrerte poeng')));
+    : evidenceLabel(node.id)));
+  if (marks?.maximum) inspector.append(el('p', evidenceLabel(node.id)));
  }
  if (editor) {
   const label = el('label');
@@ -154,10 +212,27 @@ function showDetails() {
   inspector.append(label);
   inspector.append(el('p', tr('Save changes under Classroom coverage.','Lagre endringene under Gjennomgåtte emner.')));
  } else if (covered.has(node.id)) inspector.append(el('p', tr('Covered in class','Gjennomgått i timen')));
- for (const reference of [node.reference, node.book_reference]) {
+ for (const reference of [node.description, node.reference, node.book_reference]) {
   if (reference) inspector.append(el('p', reference));
  }
+ if (editor) {
+  const button = el('button', practice.has(node.id)
+   ? tr('Edit practice suggestion','Rediger forslag til øving')
+   : tr('Add practice suggestion','Legg til forslag til øving'));
+  button.type = 'button';
+  button.addEventListener('click', () => {
+   byId('practice-node').value = node.id;
+   byId('practice-topic').textContent = node.label;
+   byId('practice-note').value = practice.get(node.id) || '';
+   byId('practice-delete').hidden = !practice.has(node.id);
+   byId('practice-dialog').showModal();
+  });
+  inspector.append(button);
+ } else if (practice.has(node.id)) {
+  inspector.append(el('h3', tr('Next practice', 'Forslag til øving')), el('p', practice.get(node.id), 'practice-text'));
+ }
  for (const [label, ids] of [[tr('Prerequisites','Forkunnskaper'), node.prerequisites],
+                             [tr('Leads to','Bygger videre på dette'), [...index.values()].filter(item => item.node.prerequisites.includes(node.id)).map(item => item.node.id)],
                              [tr('Subtopics','Underemner'), node.children.map(child => child.id)]]) {
   if (!ids.length) continue;
   inspector.append(el('h3', label));
@@ -171,14 +246,22 @@ function showDetails() {
  }
  const assessments = new Map();
  for (const result of questions.get(node.id) || []) {
-  if (!assessments.has(result.assessment)) assessments.set(result.assessment, []);
-  assessments.get(result.assessment).push(result);
+  if (!assessments.has(result.assessment_id)) assessments.set(result.assessment_id, []);
+  assessments.get(result.assessment_id).push(result);
  }
- for (const [title, results] of assessments) {
-  inspector.append(el('h3', title));
+ if (assessments.size) inspector.append(el('h3', tr('Results over time','Resultater over tid')));
+ const timeline = [...assessments.values()].sort((a, b) => a[0].date.localeCompare(b[0].date));
+ for (const results of timeline) {
+  const first = results[0];
+  const date = new Intl.DateTimeFormat(nb ? 'nb-NO' : 'en', {dateStyle:'medium', timeZone:'UTC'}).format(new Date(first.date));
+  const score = results.reduce((sum, result) => sum + result.score, 0);
+  const maximum = results.reduce((sum, result) => sum + result.maximum, 0);
+  const details = el('details');
+  details.append(el('summary', date + ' · ' + first.assessment + ' · ' + scoreText(score, maximum)));
   const list = el('ul');
   for (const result of results) list.append(el('li', tr('Question ','Oppgave ') + result.number + ' · ' + scoreText(result.score, result.maximum)));
-  inspector.append(list);
+  details.append(list);
+  inspector.append(details);
  }
 }
 
@@ -220,7 +303,7 @@ function render() {
  const rootFilter = byId('group').value;
  const coveredOnly = byId('covered-only').checked;
  const assessedOnly = byId('assessed-only')?.checked;
- const showMarks = byId('marks')?.checked;
+ const showMarks = byId('marks')?.checked || classMarksVisible();
  cards.clear();
  headings.clear();
  groups.replaceChildren();
@@ -240,7 +323,7 @@ function render() {
   const row = el('div', '', 'cards');
   for (const {node, root: rootId} of index.values()) {
    if (rootId !== root.id || (node === root && root.children.length &&
-        !referenced.has(node.id) && !node.prerequisites.length && !questions.get(node.id)?.length)) continue;
+        !referenced.has(node.id) && !node.prerequisites.length && !questions.get(node.id)?.length && !(editor && showMarks && evidence.has(node.id)))) continue;
    if (query && ![root.label, node.label, node.code].some(value => value.toLocaleLowerCase().includes(query))) continue;
    if (coveredOnly && !covered.has(node.id)) continue;
    const marks = evidence.get(node.id);
@@ -253,7 +336,7 @@ function render() {
    if (node.code) copy.append(el('small',node.code));
    copy.append(el('strong',node.label));
    if (covered.has(node.id)) copy.append(el('small',tr('Covered in class','Gjennomgått i timen')));
-   if (showMarks && !marks?.maximum) copy.append(el('small',tr('No graded evidence','Ingen registrerte poeng')));
+   if (showMarks) copy.append(el('small', evidenceLabel(node.id)));
    card.append(copy);
    if (showMarks) {
     const ring = el('span','',marks?.maximum ? 'ring' : 'ring empty');
@@ -286,6 +369,12 @@ function setWidth(value) {
 
 byId('search').addEventListener('input', render);
 for (const id of ['group','covered-only','assessed-only','marks']) byId(id)?.addEventListener('change', render);
+byId('class-marks')?.addEventListener('click', event => {
+ const show = !classMarksVisible();
+ event.currentTarget.setAttribute('aria-pressed', String(show));
+ event.currentTarget.textContent = show ? tr('Hide student results','Skjul elevresultater') : tr('Show student results','Vis elevresultater');
+ render();
+});
 byId('connections').addEventListener('change', drawEdges);
 byId('clear').addEventListener('click', () => select(''));
 byId('smaller').addEventListener('click', () => setWidth(width - 2));
@@ -307,7 +396,13 @@ theme.addEventListener('click', () => {
  applyTheme(dark);
  try { localStorage.setItem('genarbor-map-theme', dark ? 'dark' : 'light'); } catch {}
 });
+byId('practice-cancel')?.addEventListener('click', () => byId('practice-dialog').close());
+byId('practice-delete')?.addEventListener('click', event => {
+ if (!confirm(tr('Delete the practice suggestion?', 'Vil du slette øvingsforslaget?'))) event.preventDefault();
+});
 new ResizeObserver(drawEdges).observe(map);
 render();
+const savedTopic = new URLSearchParams(location.search).get('topic');
+if (cards.has(savedTopic) || headings.has(savedTopic)) select(savedTopic);
 </script></body>
 </html>

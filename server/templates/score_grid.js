@@ -3,8 +3,8 @@ const ScoreGrid = (() => {
   function parse(value, maximum, mode = 'points', nb = false) {
     const raw = String(value).trim().toLowerCase();
     if (mode === 'level') {
-      return !raw || ['low', 'medium', 'high', 'lav', 'middels', 'høy'].includes(raw)
-        ? {} : {error: nb ? 'Skriv lav, middels eller høy.' : 'Enter Low, Medium or High.'};
+      return !raw || ['low', 'medium', 'high', 'lav', 'middels', 'høy', 'l', 'm', 'h'].includes(raw)
+        ? {} : {error: nb ? 'Skriv L, M eller H (lav, middels eller høy).' : 'Enter L, M or H (Low, Medium or High).'};
     }
     if (mode === 'text') return raw.length <= 1000 ? {} : {error: nb ? 'Maks 1000 tegn.' : 'Enter at most 1000 characters.'};
     const aliases = {'': 'pending', a: 'absent', e: 'exempt', m: 'missing', p: 'pending'};
@@ -35,13 +35,33 @@ if (typeof document !== 'undefined') (() => {
   const table = document.querySelector('#score-grid'), form = document.querySelector('#scores-form');
   const body = table.tBodies[0];
   const originalRows = [...body.rows];
-  const inputs = row => [...row.querySelectorAll('input')];
+  const inputs = row => [...row.querySelectorAll('[data-col]')];
   let rows = originalRows.map(inputs);
   const scoreRows = rows.map(row => row.filter(input => !input.dataset.confidence));
   const state = document.querySelector('#save-state'), message = document.querySelector('#grid-message');
   let dirty = form.dataset.unsaved === 'true';
   const nb = document.documentElement.lang === 'nb';
   const tr = (en, no) => nb ? no : en;
+  const dialog = document.getElementById('feedback-dialog');
+  const editor = document.getElementById('feedback-editor');
+  let editing = null;
+  table.addEventListener('click', event => {
+    const button = event.target.closest('[data-expand-feedback]');
+    if (!button) return;
+    editing = button.parentElement.querySelector('textarea');
+    document.getElementById('feedback-dialog-context').textContent = editing.getAttribute('aria-label');
+    editor.value = editing.value;
+    dialog.showModal();
+    editor.focus();
+  });
+  document.getElementById('feedback-apply').addEventListener('click', () => {
+    if (editing.value !== editor.value) {
+      editing.value = editor.value;
+      editing.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    dialog.close();
+  });
+  dialog.querySelector('[data-close-feedback]').addEventListener('click', () => dialog.close());
   function validate(input) {
     const result = input.dataset.confidence ? ScoreGrid.parseConfidence(input.value, nb) : ScoreGrid.parse(input.value, Number(input.dataset.max), input.dataset.mode, nb);
     input.setAttribute('aria-invalid', result.error ? 'true' : 'false');
@@ -124,9 +144,11 @@ if (typeof document !== 'undefined') (() => {
     moveStudent(row, down ? row.nextElementSibling : row.previousElementSibling, down);
   });
   table.addEventListener('change', event => { if (event.target.matches('[data-suggested-grade]')) changed(); });
-  table.addEventListener('input', e => { if (e.target.matches('input')) { validate(e.target); changed(); } });
+  table.addEventListener('input', e => { if (e.target.matches('[data-col]')) { validate(e.target); changed(); } });
   table.addEventListener('paste', e => {
-    if (!e.target.matches('input')) return;
+    if (!e.target.matches('[data-col]')) return;
+    if (e.target.dataset.mode === 'text' && !e.clipboardData.getData('text/plain').includes('\t') &&
+        !/<table\b/i.test(e.clipboardData.getData('text/html'))) return;
     e.preventDefault();
     const r = Number(e.target.dataset.row), c = Number(e.target.dataset.col);
     try {
@@ -138,8 +160,8 @@ if (typeof document !== 'undefined') (() => {
     } catch (error) { message.textContent = error.message; }
   });
   table.addEventListener('keydown', e => {
-    if (!e.target.matches('input')) return;
-    if (e.target.dataset.mode === 'text' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    if (!e.target.matches('[data-col]')) return;
+    if (e.target.dataset.mode === 'text') return;
     let r = Number(e.target.dataset.row), c = Number(e.target.dataset.col);
     if (e.key === 'Enter') r += e.shiftKey ? -1 : 1;
     else if (e.key === 'ArrowDown') r++;

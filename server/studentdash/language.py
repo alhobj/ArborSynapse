@@ -11,7 +11,7 @@ def translator(language):
 
 ERRORS_NB = {
     'Choose an LK20 subject.': 'Velg et LK20-fag.',
-    'Choose topics from this course tree.': 'Velg emner fra dette fagkartet.',
+    'Choose topics from this course tree.': 'Velg emner fra dette fagtreet.',
     'Check the required text fields and their lengths.': 'Kontroller at de obligatoriske tekstfeltene er fylt ut, og at teksten er kort nok.',
     'Use IDs of at most 64 letters, numbers, dots, dashes or underscores.': 'Bruk ID-er på inntil 64 bokstaver, tall, punktum, bindestreker eller understreker.',
     'Include between 1 and 400 syllabus topics.': 'Ta med mellom 1 og 400 emner fra læreplanen.',

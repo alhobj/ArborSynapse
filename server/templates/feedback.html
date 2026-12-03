@@ -1,13 +1,50 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feedback workspace</title>{% include 'style.html' %}</head><body><main>{% include 'teacher_navigation.html' %}
-<header class="hero"><p class="eyebrow">Feedback & revision</p><h1>{{ learner.name }}</h1><p>{{ learner.class_name }} &middot; {{ learner.id }}</p></header>
-{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
-{% if aid %}<form method="get" class="card filter-form"><input type="hidden" name="class_key" value="{{ request.values.get('class_key', session.get('entered_class', '')) }}"><label>{{ tr('Assessment', 'Vurdering') }} <select name="assessment">{% for id in aids %}<option value="{{ id }}" {% if id == aid %}selected{% endif %}>{{ data.assessments[id].name }}</option>{% endfor %}</select></label><button type="submit">Open assessment</button></form>
-<section class="card"><h2>Teacher feedback draft</h2><p>Save a comment and one revision task per line. Drafts remain teacher-only. Preview the saved draft before publishing.</p>
-{% if record.published_at %}<p class="tag">Last published {{ record.published_at }}</p>{% endif %}
-{% if record.comment != record.published_comment or record.tasks != record.published_tasks %}<p class="notice">There are unpublished changes.</p>{% endif %}
-<form method="post" action="{{ url_for('save_draft', sid=learner.id, aid=aid) }}" class="editor-form"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="version" value="{{ record.version }}">
-<label>Comment <textarea name="comment" rows="5" maxlength="4000">{{ record.comment }}</textarea></label>
-<label>Revision tasks <textarea name="tasks" rows="5" maxlength="5010">{{ record.tasks|join('\n') }}</textarea></label><p class="muted">Up to 10 tasks, 500 characters each. Publishing an empty draft removes previously published feedback for this assessment.</p><button type="submit">Save draft</button></form>
-{% if record.version %}<p><a href="{{ url_for('feedback_preview', sid=learner.id, aid=aid) }}">Preview saved draft and publish</a></p>{% endif %}
-<details><summary>Currently published feedback</summary><p>{{ record.published_comment or 'No published comment.' }}</p><ul>{% for task in record.published_tasks %}<li>{{ task }}</li>{% endfor %}</ul></details></section>
-{% else %}<p class="empty">This learner has no assessment memberships or results yet.</p>{% endif %}</main></body></html>
+{% extends 'entry_base.html' %}
+{% block title %}{{ tr('Feedback and practice', 'Tilbakemelding og øving') }} · {{ learner.name }}{% endblock %}
+{% block body %}
+<style>
+.feedback-heading { margin-bottom:1rem }
+.feedback-heading h1 { margin-bottom:.2rem }
+.feedback-heading p { color:var(--muted) }
+.feedback-workspace { max-width:78ch }
+.feedback-workspace textarea { resize:vertical; line-height:1.55 }
+.feedback-workspace .actions { margin:0 }
+.published-comment { white-space:pre-wrap; overflow-wrap:anywhere }
+</style>
+<header class="feedback-heading"><h1>{{ learner.name }}</h1><p>{{ learner.class_name }} · {{ tr('Feedback and practice', 'Tilbakemelding og øving') }}</p></header>
+{% set messages = {
+  'Draft saved. Preview it before publishing. Existing student snapshots are unchanged.': 'Utkastet er lagret. Forhåndsvis det før du publiserer.',
+  'Feedback published locally. Generate student dashboards to include it in the snapshots.': 'Tilbakemeldingen er publisert. Generer elevrapportene på nytt for å ta den med.',
+  'Revision attempt recorded. Original marks are unchanged. Regenerate snapshots to show the attempt.': 'Øvingsforsøket er registrert. Generer elevrapportene på nytt for å vise det.'
+} %}
+{% if message %}<p class="notice" role="status">{{ tr(message, messages.get(message, message)) }}</p>{% endif %}
+{% if aid %}
+<section class="card">
+  <form method="get" class="filter-form">
+    <input type="hidden" name="class_key" value="{{ request.values.get('class_key', session.get('entered_class', '')) }}">
+    <label>{{ tr('Assessment', 'Vurdering') }} <select name="assessment">{% for id in aids %}<option value="{{ id }}"{% if id == aid %} selected{% endif %}>{{ data.assessments[id].date }} · {{ data.assessments[id].name }}</option>{% endfor %}</select></label>
+    <button>{{ tr('Open assessment', 'Åpne vurdering') }}</button>
+  </form>
+</section>
+<section class="card">
+<div class="feedback-workspace">
+  <h2>{{ tr('Feedback draft', 'Utkast til tilbakemelding') }}</h2>
+  <p>{{ tr('Only you can see the draft. Save it to preview what the student will see.', 'Bare du kan se utkastet. Lagre det for å forhåndsvise elevens tilbakemelding.') }}</p>
+  {% if record.comment != record.published_comment or record.tasks != record.published_tasks %}<p class="notice">{{ tr('The draft has unpublished changes.', 'Utkastet har upubliserte endringer.') }}</p>{% endif %}
+  <form method="post" action="{{ url_for('save_draft', sid=learner.id, aid=aid) }}" class="editor-form">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="version" value="{{ record.version }}">
+    <label>{{ tr('Feedback to the student', 'Tilbakemelding til eleven') }}<textarea name="comment" rows="6" maxlength="4000">{{ record.comment }}</textarea></label>
+    <label>{{ tr('Practice suggestions', 'Forslag til øving') }}<small>{{ tr('One task per line, up to 10 tasks of 500 characters each.', 'Skriv én oppgave per linje. Du kan legge inn opptil 10 oppgaver med 500 tegn hver.') }}</small><textarea name="tasks" rows="3" maxlength="5010">{{ record.tasks|join('\n') }}</textarea></label>
+    {% if record.published_at %}<small>{{ tr('Publishing an empty draft removes the published feedback.', 'Hvis du publiserer et tomt utkast, fjernes den publiserte tilbakemeldingen.') }}</small>{% endif %}
+    <div class="actions"><button type="submit">{{ tr('Save draft', 'Lagre utkast') }}</button>
+    {% if record.version %}<a href="{{ url_for('feedback_preview', sid=learner.id, aid=aid) }}">{{ tr('Preview saved draft and publish', 'Forhåndsvis lagret utkast og publiser') }}</a>{% endif %}</div>
+  </form>
+</div>
+</section>
+<details class="card"><summary>{{ tr('Published feedback', 'Publisert tilbakemelding') }}</summary>
+{% if record.published_at %}<p>{{ tr('Last published', 'Sist publisert') }} {{ record.published_at }}</p>{% endif %}
+{% if record.published_comment %}<p class="published-comment">{{ record.published_comment }}</p>{% endif %}
+{% if record.published_tasks %}<ul>{% for task in record.published_tasks %}<li>{{ task }}</li>{% endfor %}</ul>{% endif %}
+{% if not record.published_comment and not record.published_tasks %}<p>{{ tr('No published feedback yet.', 'Ingen tilbakemelding er publisert ennå.') }}</p>{% endif %}
+</details>
+{% else %}<p>{{ tr('No assessments for this student yet.', 'Eleven har ingen vurderinger ennå.') }}</p>{% endif %}
+{% endblock %}

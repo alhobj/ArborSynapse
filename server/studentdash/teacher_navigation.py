@@ -2,6 +2,7 @@
 from flask import request, session, url_for
 import sqlite3
 
+from .assessment_types import TYPES, type_options, type_label
 from .entry import EntryError
 from .question_levels import settings
 from functools import partial
@@ -22,17 +23,17 @@ def register_navigation(app, store):
                 pass
         course = (doc or {}).get('profile', {}).get('curriculum') or {}
         preference = session.get('language')
-        language = preferred_language(preference if request.endpoint == 'entry.setup'
+        language = preferred_language(preference if request.endpoint in {'entry.setup', 'entry.custom_setup'}
                                       else course.get('language') or preference)
         tr = translator(language)
         key = doc['id'] if doc else None
         if doc:
             session['entered_class'] = key
         endpoint = request.endpoint or ''
-        section = request.args.get('section')
+        section = 'tree' if endpoint == 'entry.course_tree' else request.args.get('section')
         if request.endpoint == 'entry.class_page' and request.method == 'POST' and request.form.get('roster'):
             section = 'classes'
-        if section not in {'home', 'classes', 'assessments', 'students', 'curriculum', 'settings'}:
+        if section not in {'tree', 'home', 'assessments', 'students', 'curriculum', 'settings'}:
             if endpoint.startswith('portability.'):
                 section = 'settings'
             elif endpoint == 'entry.curriculum_review':
@@ -47,12 +48,16 @@ def register_navigation(app, store):
                 section = 'students'
         fallback = url_for('entry.classes')
         links = [
-            ('home', 'Studentdash', url_for('index', class_key=key or '', section='home')),
-            ('classes', tr('Classes', 'Klasser'), fallback),
-            ('assessments', tr('Assessments', 'Vurderinger'), url_for('entry.class_page', key=key, section='assessments', _anchor='assessments') if key else fallback),
-            ('students', tr('Students', 'Elever'), url_for('index', class_key=key or '', section='students', _anchor='students')),
+            ('tree', tr('Course map', 'Fagtre'), url_for('entry.course_tree', key=key)
+             if key and course.get('id') == 'custom-course' else fallback),
+            ('classes', tr('My classes', 'Mine klasser'), fallback),
+            ('home', tr('Class overview', 'Klasseoversikt'), url_for('index', class_key=key, section='home') if key else fallback),
+            ('assessments', tr('Assessments', 'Vurderinger'), url_for('entry.class_page', key=key, section='assessments') if key else fallback),
+            ('students', tr('Students', 'Elever'), url_for('index', class_key=key or '', section='students')),
             ('curriculum', tr('Curriculum', 'Læreplan'), url_for('entry.curriculum_review', key=key) if key else fallback),
             ('settings', tr('Settings', 'Innstillinger'), url_for('portability.transfer', class_key=key or '')),
         ]
-        return dict(language=language, local_error=partial(translate_error, language), tr=tr, teacher_nav=links, teacher_section=section, nav_class=doc,
-                    nav_levels=settings(doc) if doc else None)
+        kinds = (a.get('assessment_type', 'assessment') for a in (doc or {}).get('assessments', []))
+        return dict(assessment_options=type_options([*TYPES, *kinds], tr), type_label=type_label, language=language, local_error=partial(translate_error, language), tr=tr, teacher_nav=links, teacher_section=section, nav_class=doc,
+                    nav_levels=settings(doc) if doc else None,
+                    nav_has_classes=bool(doc or store.list()))

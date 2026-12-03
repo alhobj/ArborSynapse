@@ -6,6 +6,7 @@ import secrets
 
 from flask import Blueprint, redirect, render_template, request, send_file, session, url_for
 
+from .assessment_types import type_key
 from .assessment_import import create_draft, draft_by_id, save_review, update_review, validation
 from .document_extract import MAX_BYTES
 from .entry import EntryError
@@ -56,7 +57,7 @@ def register_import_routes(app, store):
                     try:
                         version = int(request.form['version'])
                     except (ValueError, KeyError):
-                        raise EntryError('Reload the page before importing the ChatGPT response.') from None
+                        raise EntryError('Reload the page before importing the response from your chosen AI tool.') from None
                     did = save_response(store, key, request.form.get('chatgpt_response', ''), version)
                     return redirect(url_for('assessment_import.review', key=key, did=did), code=303)
                 if request.form.get('method') == 'metadata':
@@ -74,7 +75,13 @@ def register_import_routes(app, store):
                 return redirect(url_for('assessment_import.review', key=key, did=did), code=303)
             except EntryError as exc:
                 error = str(exc)
-        return render_template('assessment_upload.html', doc=doc, error=error, chatgpt_prompt=metadata.prompt(doc, request.args.get('assessment_type', 'assessment') if request.args.get('assessment_type', 'assessment') in {'assessment', 'exit_ticket'} else 'assessment')), 400 if error else 200
+        try:
+            kind = type_key(request.args.get('assessment_type', 'assessment'))
+        except ValueError as exc:
+            kind = 'assessment'
+            error = str(exc)
+        return render_template('assessment_upload.html', doc=doc, error=error, selected_type=kind,
+                               chatgpt_prompt=metadata.prompt(doc, kind)), 400 if error else 200
 
     @bp.route('/classes/<key>/metadata/<did>', methods=['GET', 'POST'])
     def metadata_review(key, did):
@@ -104,6 +111,7 @@ def register_import_routes(app, store):
             scopes=level_settings(doc)['options'], question_levels=level_settings(doc), preview_id=did), 400 if error else 200
 
     @bp.route('/classes/<key>/imports/<did>/chatgpt', methods=['POST'])
+    @bp.route('/classes/<key>/imports/<did>/ai', methods=['POST'])
     def paste_chatgpt(key, did):
         doc = store.read(key)
         draft = deepcopy(draft_by_id(doc, did))
@@ -111,7 +119,7 @@ def register_import_routes(app, store):
             try:
                 version = int(request.form['version'])
             except (ValueError, KeyError):
-                raise EntryError('Reload the page before importing the ChatGPT response.') from None
+                raise EntryError('Reload the page before importing the response from your chosen AI tool.') from None
             save_response(store, key, request.form.get('chatgpt_response', ''), version, did)
             return redirect(url_for('assessment_import.review', key=key, did=did), code=303)
         except EntryError as exc:
@@ -151,6 +159,6 @@ def register_import_routes(app, store):
         doc = store.read(key)
         draft_by_id(doc, did)  # Require ownership by this class, including finalized drafts.
         filename, mime, content = store.source(key, did)
-        return send_file(BytesIO(content), download_name=filename, mimetype=mime, as_attachment=True)
+        return send_file(BytesIO(content), download_name='ai-assessment.json' if filename == 'chatgpt-assessment.json' else filename, mimetype=mime, as_attachment=True)
 
     app.register_blueprint(bp)

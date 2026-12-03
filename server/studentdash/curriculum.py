@@ -96,13 +96,13 @@ def ancestors(index, key):
 
 
 def evidence_by_node(data, sid, assessment_id=None):
-    """Each graded question contributes once to each ancestor, including multi-mapped questions."""
+    """Sum each graded student answer once per ancestor. Pass sid=None for the class."""
     index = node_index(data.curriculum or {})
     grouped, seen = {}, set()
     for result in data.question_results:
-        if result.student_id != sid or result.status != 'graded' or (assessment_id and result.assessment_id != assessment_id):
+        if (sid is not None and result.student_id != sid) or result.status != 'graded' or (assessment_id and result.assessment_id != assessment_id):
             continue
-        key = (result.assessment_id, result.question_id)
+        key = (result.student_id, result.assessment_id, result.question_id)
         if key in seen:
             continue
         seen.add(key)
@@ -146,7 +146,7 @@ def next_steps(data, sid, assessment_id=None):
         return plan
     target = sorted(linked, key=lambda key: (-len(ancestors(index, key)), key))[0]
     if data.learning_settings.get('class_based'):
-        plan['focus'] = dict(label=index[target]['label'], code=index[target].get('code', ''),
+        plan['focus'] = dict(question_id=q.id, assessment_id=q.assessment_id, label=index[target]['label'], code=index[target].get('code', ''),
                              assessment=data.assessments[q.assessment_id].name, number=q.number,
                              text=q.text, score=result.score, marks=q.marks)
         plan['reason'] = 'Revisit one graded question with marks to recover. Evidence suggests a focus, not mastery of a whole topic.'
@@ -157,7 +157,7 @@ def next_steps(data, sid, assessment_id=None):
         return next((r for r in resources if r['node_id'] == node and r['role'] == role), None)
     prerequisites = index[target].get('prerequisites', [])
     prerequisite = next((key for key in prerequisites if resource(key, 'basic')), target)
-    plan['focus'] = dict(label=index[target]['label'], code=index[target].get('code', ''), assessment=data.assessments[q.assessment_id].name,
+    plan['focus'] = dict(question_id=q.id, assessment_id=q.assessment_id, label=index[target]['label'], code=index[target].get('code', ''), assessment=data.assessments[q.assessment_id].name,
                          number=q.number, text=q.text, score=result.score, marks=q.marks)
     plan['reason'] = 'Start with one graded question with marks to recover; this is a practice suggestion, not a diagnosis of a whole topic.'
     for label, node, role, instruction in [

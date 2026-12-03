@@ -47,7 +47,7 @@ def student_package(config, sid):
         tree = course_tree_files(data, sid, filename)
     tree_link = None
     if tree:
-        tree_link = ('course-tree.html', 'Fagkart' if data.curriculum.get('language') == 'nb' else 'Course tree') if 'course-tree.html' in tree else ('mathtree.html', 'Mathtree')
+        tree_link = ('course-tree.html', 'Fagtre' if data.curriculum.get('language') == 'nb' else 'Course tree') if 'course-tree.html' in tree else ('mathtree.html', 'Mathtree')
     html = render_student(data, sid, False, Workspace(config.workspace).export_state(), resource_base='resources/', tree_link=tree_link, completed_tickets=completed_tickets(config.workspace, sid))
     output = BytesIO()
     with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
@@ -119,7 +119,7 @@ def restore_workspace(content, destination):
             if any(hashlib.sha256(blob).hexdigest() != files[name] for name, blob in blobs.items()):
                 raise PackageError('Backup checksum mismatch; nothing restored.')
     except (BadZipFile, KeyError, ValueError, TypeError) as exc:
-        raise PackageError('This is not a valid, intact Studentdash backup.') from exc
+        raise PackageError('This is not a valid, intact ArborSynapse backup.') from exc
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='.restore-', dir=destination.parent) as temp:
         staged = Path(temp) / 'course'

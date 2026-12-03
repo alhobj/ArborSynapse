@@ -60,7 +60,7 @@ def read_document(path):
         row = db.execute('SELECT version, body FROM class_document WHERE id=1').fetchone()
     doc = json.loads(row[1])
     if doc.get('schema') != 1:
-        raise EntryError('This class needs a newer version of Studentdash.')
+        raise EntryError('This class needs a newer version of ArborSynapse.')
     from .course_profile import effective
     doc['profile'] = effective(doc['profile'])
     doc['version'] = row[0]
@@ -149,10 +149,12 @@ def prepare_assessment(doc, aid, payload):
     old = assessment(doc, aid) if aid else None
     if not isinstance(payload, dict):
         raise EntryError('The assessment could not be read. Reload and retry.')
-    from .assessment_types import TYPES
+    from .assessment_types import type_key
     kind = payload.get('assessment_type', (old or {}).get('assessment_type', 'assessment'))
-    if not isinstance(kind, str) or kind not in TYPES:
-        raise EntryError('Choose Assessment or Exit ticket.')
+    try:
+        kind = type_key(kind)
+    except ValueError as exc:
+        raise EntryError(str(exc)) from exc
     name = text(payload.get('name', ''), 'Assessment name', 200, True)
     try:
         day = date.fromisoformat(payload.get('date', '')).isoformat()
@@ -294,8 +296,8 @@ def parse_question_entry(raw, question):
         return parse_score(raw, question['marks'])
     feedback = text(raw, 'Feedback', 1000)
     if mode == 'level' and feedback:
-        levels = {'low': 'low', 'lav': 'low', 'medium': 'medium', 'middels': 'medium',
-                  'high': 'high', 'høy': 'high'}
+        levels = {'low': 'low', 'lav': 'low', 'l': 'low', 'medium': 'medium', 'middels': 'medium', 'm': 'medium',
+                  'high': 'high', 'høy': 'high', 'h': 'high'}
         feedback = levels.get(feedback.casefold())
         if feedback is None:
             raise ValueError('Enter Low, Medium or High, or leave it blank.')

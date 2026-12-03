@@ -8,7 +8,7 @@ from flask import abort, Blueprint, redirect, render_template, request, session,
 from .config import Config, ROOT
 from .local_tree import read_json
 from .render import load_hodder_graph, safe_export_label
-from .curriculum import catalog, selected_curriculum, node_index, next_steps
+from .curriculum import evidence_by_node, catalog, selected_curriculum, node_index, next_steps
 from .entry import as_workbook
 from .entry import ClassStore, EntryError, assessment, save_assessment, save_scores, score_rows, summary_label
 from .import_routes import register_import_routes
@@ -87,21 +87,62 @@ def register_entry_routes(app, base_config):
 
     @bp.route('/classes', methods=['GET', 'POST'])
     def classes():
-        error = None
         if request.method == 'POST':
-            try:
-                chosen = request.form.get('curriculum_id', '')
-                curriculum = selected_curriculum(chosen) if chosen else None
-                profile = dict(curriculum.get('profile', {'categories': curriculum.get('categories', {})}), curriculum=curriculum) if curriculum else None
-                doc = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
-                session['entered_class'] = doc['id']
-                return redirect(url_for('entry.class_page', key=doc['id']), code=303)
-            except ValueError as exc:
-                error = str(exc)
-        return render_template('classes.html', classes=store.list(), curricula=catalog().values(), error=error), 400 if error else 200
+            return redirect(url_for('entry.setup'), code=303)
+        return render_template('classes.html', classes=store.list(), curricula=[], error=None)
+
+    @bp.post('/classes/demo')
+    def demo_class():
+        from .course_setup import COURSE_SCHEMA, parse_course
+        profile = parse_course(json.dumps(dict(schema=COURSE_SCHEMA, nodes=[
+            dict(id='percent', title='Prosentvis endring'),
+            dict(id='growth', title='Vekstfaktor', prerequisites=['percent']),
+        ], categories=[dict(id='verb', name='Handlingsverb', values=['Beregn', 'Forklar'])],
+            action_verb_category='verb')), 'Matematikkdemo', '', 'nb')
+        profile['grade_scale'] = 6
+        doc = store.create('Matematikkdemo (fiktiv)', 'Eksempelelev A\nEksempelelev B', profile)
+        key = doc['id']
+        for title, topic, day in [('Prosent', 'percent', '2026-09-01'), ('Vekstfaktor', 'growth', '2026-09-15')]:
+            doc = store.read(key)
+            aid = save_assessment(store, key, None, dict(
+                name=title, date=day, participants=[s['id'] for s in doc['students']], questions=[
+                    dict(number='1', marks=2, tags={'verb': ['Beregn']}, curriculum_nodes=[topic]),
+                    dict(number='2', marks=2, tags={'verb': ['Forklar']}, curriculum_nodes=[topic]),
+                ]), doc['version'])
+            save_scores(store, key, aid, [['2', '0'], ['1', '2']], store.read(key)['version'])
+        session['entered_class'] = key
+        return redirect(url_for('entry.class_page', key=key), code=303)
 
     @bp.route('/setup', methods=['GET', 'POST'])
     def setup():
+        from .aiskilltrees import catalogue, load_profile
+        from .language import preferred_language
+        language = preferred_language(session.get('language'))
+        session['language'] = language
+        error, choices, preview = None, {}, None
+        try:
+            choices = catalogue()
+            if request.method == 'POST':
+                profile = load_profile(request.form.get('tree'), language)
+                if request.form.get('action') == 'preview':
+                    from .course_setup import course_nodes
+                    return render_template('aiskilltrees_setup.html', choices=choices, error=None,
+                                           preview=course_nodes(profile['curriculum']))
+                scale = request.form.get('grade_scale')
+                if scale not in {'0', '6', '7'}:
+                    raise EntryError('Velg en gyldig karakterskala.')
+                profile['grade_scale'] = int(scale)
+                doc = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
+                session['entered_class'] = doc['id']
+                return redirect(url_for('entry.class_page', key=doc['id']), code=303)
+        except OSError:
+            error = 'Kunne ikke hente data fra AI Skill Trees. Prøv igjen.'
+        except ValueError as exc:
+            error = str(exc)
+        return render_template('aiskilltrees_setup.html', choices=choices, error=error), 400 if error else 200
+
+    @bp.route('/setup/custom', methods=['GET', 'POST'])
+    def custom_setup():
         from .course_setup import course_nodes, parse_course, syllabus_prompt
         from .language import preferred_language, translate_error
         language = preferred_language(request.values.get('language', session.get('language')))
@@ -127,6 +168,7 @@ def register_entry_routes(app, base_config):
                                prompt=syllabus_prompt(values['subject'], values['book'], values['guidance'], language)
                                if values['subject'] else ''), 400 if error else 200
 
+
     @bp.route('/classes/<key>/course-settings', methods=['GET', 'POST'])
     def course_settings(key):
         from .course_setup import editable_course, parse_course, check_course_update
@@ -138,11 +180,37 @@ def register_entry_routes(app, base_config):
         if curriculum.get('id') != 'custom-course':
             abort(404)
         raw = json.dumps(editable_course(profile), ensure_ascii=False, indent=2)
-        error = None
+        error, tree_update = None, None
         if request.method == 'POST':
             raw = request.form.get('raw', raw)
             try:
-                if request.form.get('action') == 'reuse':
+                action = request.form.get('action')
+                source = curriculum.get('external_source', {})
+                if action in {'check_tree', 'update_tree'} and source:
+                    from .aiskilltrees import load_profile
+                    from urllib.parse import urlsplit
+                    slug = source.get('slug') or urlsplit(source['url']).path.rstrip('/').rsplit('/', 1)[-1]
+                    new_tree = load_profile(slug, curriculum['language'])['curriculum']
+                    old_nodes, new_nodes = node_index(curriculum), node_index(new_tree)
+                    tree_update = dict(
+                        revision=new_tree['external_source']['revision'],
+                        added=[new_nodes[k]['label'] for k in new_nodes.keys() - old_nodes.keys()],
+                        removed=[old_nodes[k]['label'] for k in old_nodes.keys() - new_nodes.keys()],
+                        changed=[new_nodes[k]['label'] for k in new_nodes.keys() & old_nodes.keys()
+                                 if old_nodes[k] != new_nodes[k]],
+                    )
+                    if action == 'update_tree':
+                        if request.form.get('revision') != tree_update['revision']:
+                            raise EntryError('Kilden er endret. Kontroller endringene på nytt.')
+                        check_course_update(doc, dict(profile, curriculum=new_tree))
+                        doc['profile']['curriculum'] = new_tree
+                        store.save(doc, version())
+                        return redirect(url_for('entry.course_settings', key=key, saved=1), code=303)
+                    return render_template('course_settings.html', doc=doc, raw=raw, presets=PRESETS,
+                                           tree_update=tree_update)
+                if action == 'reuse':
+                    if not curriculum.get('external_source'):
+                        return redirect(url_for('entry.setup'), code=303)
                     new = store.create(request.form.get('name', ''), request.form.get('roster', ''), profile)
                     session['entered_class'] = new['id']
                     return redirect(url_for('entry.class_page', key=new['id']), code=303)
@@ -159,6 +227,10 @@ def register_entry_routes(app, base_config):
                     store.save(doc, version())
                     return redirect(url_for('entry.course_settings', key=key, saved=1), code=303)
                 updated = parse_course(raw, curriculum['label'], curriculum.get('textbook', ''), curriculum['language'])
+                if curriculum.get('external_source'):
+                    if editable_course(updated)['nodes'] != editable_course(profile)['nodes']:
+                        raise EntryError('Fagtreet kommer fra AI Skill Trees og kan ikke endres her.')
+                    updated['curriculum'] = curriculum
                 check_course_update(doc, updated)
                 scale = request.form.get('grade_scale', '7')
                 if scale not in {'0', '6', '7'}:
@@ -172,6 +244,8 @@ def register_entry_routes(app, base_config):
                 doc['profile'] = dict(profile, **updated, grade_scale=int(scale), grade_boundaries=boundaries)
                 store.save(doc, version())
                 return redirect(url_for('entry.course_settings', key=key, saved=1), code=303)
+            except OSError:
+                error = 'Kunne ikke hente fagtreet fra AI Skill Trees.'
             except (ValueError, EntryError) as exc:
                 error = str(exc)
         return render_template('course_settings.html', doc=doc, raw=raw, presets=PRESETS, error=translate_error(curriculum['language'], error),
@@ -186,6 +260,20 @@ def register_entry_routes(app, base_config):
             abort(404)
         if request.method == 'POST':
             allowed = node_index(curriculum)
+            if request.form.get('action') == 'practice':
+                node = request.form.get('node')
+                if node not in allowed:
+                    raise EntryError('Velg et emne fra fagtreet.')
+                practice = doc.setdefault('learning', {}).setdefault('course_practice', {})
+                note = '' if request.form.get('delete_practice') else request.form.get('practice', '').strip()
+                if len(note) > 1500:
+                    raise EntryError('Øvingsteksten kan være på maksimalt 1500 tegn.')
+                if note:
+                    practice[node] = note
+                else:
+                    practice.pop(node, None)
+                store.save(doc, version())
+                return redirect(url_for('entry.course_tree', key=key, saved=1, topic=node), code=303)
             selected = set(request.form.getlist('covered'))
             if selected - allowed.keys():
                 raise EntryError('Choose topics from this course tree.')
@@ -193,8 +281,10 @@ def register_entry_routes(app, base_config):
             store.save(doc, version())
             return redirect(url_for('entry.course_tree', key=key, saved=1), code=303)
         return render_template('course_tree.html', curriculum=curriculum, nodes=course_nodes(curriculum),
-                               back=url_for('entry.class_page', key=key), evidence={}, questions={},
+                               back=url_for('entry.class_page', key=key),
+                               evidence=evidence_by_node(as_workbook(store.path(key)), sid=None), questions={},
                                covered=doc.get('learning', {}).get('covered_course_topics', []),
+                               practice=doc.get('learning', {}).get('course_practice', {}),
                                editor=True, csrf_token=session['csrf_token'], version=doc['version'],
                                saved=request.args.get('saved') == '1',
                                node_labels={node['id']: node['label'] for node in curriculum['nodes']})
@@ -266,10 +356,31 @@ def register_entry_routes(app, base_config):
             except EntryError as exc:
                 error = str(exc)
         kind = request.args.get('assessment_type', '')
-        if kind not in {'', 'assessment', 'exit_ticket'}:
+        from .assessment_types import TYPES
+        if kind and kind not in TYPES and not any(a.get('assessment_type') == kind for a in doc['assessments']):
             abort(400, description='Unknown assessment type.')
         visible_assessments = [a for a in doc['assessments'] if not kind or a.get('assessment_type', 'assessment') == kind]
-        return render_template('class_entry.html', doc=doc, math_topics=math_topics, chemistry_topics=chemistry_topics,
+        data = as_workbook(store.path(key))
+        by_tag = {}
+        for tag in data.question_tags:
+            by_tag.setdefault(tag.question_id, []).append((tag.category, tag.tag))
+        totals = {}
+        for result in data.question_results:
+            if result.status != 'graded':
+                continue
+            question = data.questions[result.question_id]
+            for category, label in by_tag.get(question.id, []):
+                row = totals.setdefault((category, label), dict(score=0, maximum=0, assessments=set()))
+                row['score'] += result.score
+                row['maximum'] += question.marks
+                row['assessments'].add(question.assessment_id)
+        from .overview import build_overview, curriculum_groups
+        review_data = data
+        if kind:
+            from .assessment_types import filtered
+            review_data = filtered(data, kind)
+        review_groups = curriculum_groups(review_data, build_overview(review_data)[1])
+        return render_template('class_entry.html', doc=doc, review_groups=review_groups, tag_totals=sorted(totals.items()), math_topics=math_topics, chemistry_topics=chemistry_topics,
                                coverage_message=session.pop('coverage_message', None),
                                visible_assessments=visible_assessments, error=error, draft_message=session.pop('draft_message', None)), 400 if error else 200
 

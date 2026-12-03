@@ -1,35 +1,74 @@
-<!doctype html><html lang="{{ language|default('en') }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ class_name or course_label or "Assessment progress" }} · {{ student_name or student.anonymous_id }}</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;background:#f1f5f4;color:#193e40;margin:0}main{max-width:1100px;margin:auto;padding:1rem}section,header{background:white;border-radius:10px;padding:1rem;margin-bottom:1rem}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #dae4e1;padding:.5rem}.scroll{overflow:auto}small{color:#526c6b}.no-graded-evidence{color:#657477}.no-graded-evidence>summary,.no-graded-evidence>td,.curriculum-leaf.no-graded-evidence{color:#657477;background:#f5f6f6}.curriculum-leaf{padding:.5rem 0}summary{cursor:pointer;padding:.5rem 0}.curriculum-children{padding-left:1rem;border-left:1px solid #dae4e1}select{font:inherit;max-width:100%}[hidden]{display:none!important}p,h1,summary{overflow-wrap:anywhere}.report-dark{color-scheme:dark}.report-dark body{background:#141e1d;color:#e7f1ee}.report-dark :is(section,header){background:#202e2d}.report-dark a{color:#a7dfcb}.report-dark small{color:#bdceca}.report-dark :is(th,td,.curriculum-children){border-color:#455752}.report-dark .no-graded-evidence,.report-dark .no-graded-evidence>summary,.report-dark .no-graded-evidence>td,.report-dark .curriculum-leaf.no-graded-evidence{color:#b9c8c5;background:#263634}#report-theme{float:right;font:inherit;cursor:pointer}.assessment-page td{vertical-align:top}.question-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:.2rem}.question-classification{margin:0}.question-classification dt{font-weight:650}.question-classification dd{margin:0 0 .25rem;overflow-wrap:anywhere}.question-classification dd:last-child{margin-bottom:0}</style></head><body><main>
+<!doctype html><html lang="{{ language|default('en') }}"><head>{% include 'favicon.html' %}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>{{ class_name or course_label or "Assessment progress" }} · {{ student_name or student.anonymous_id }}</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;background:#f1f5f4;color:#193e40;margin:0}main{max-width:1100px;margin:auto;padding:1rem}section,header{background:white;border-radius:10px;padding:1rem;margin-bottom:1rem}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #dae4e1;padding:.5rem}.scroll{overflow:auto}small{color:#526c6b}.no-graded-evidence{color:#657477}.no-graded-evidence>summary,.no-graded-evidence>td,.curriculum-leaf.no-graded-evidence{color:#657477;background:#f5f6f6}.curriculum-leaf{padding:.5rem 0}summary{cursor:pointer;padding:.5rem 0}.curriculum-children{padding-left:1rem;border-left:1px solid #dae4e1}select{font:inherit;max-width:100%}[hidden]{display:none!important}p,h1,summary{overflow-wrap:anywhere}.report-dark{color-scheme:dark}.report-dark body{background:#141e1d;color:#e7f1ee}.report-dark :is(section,header){background:#202e2d}.report-dark a{color:#a7dfcb}.report-dark small{color:#bdceca}.report-dark :is(th,td,.curriculum-children){border-color:#455752}.report-dark .no-graded-evidence,.report-dark .no-graded-evidence>summary,.report-dark .no-graded-evidence>td,.report-dark .curriculum-leaf.no-graded-evidence{color:#b9c8c5;background:#263634}#report-theme{float:right;font:inherit;cursor:pointer}.assessment-page td{vertical-align:top}.question-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:.2rem}.question-classification{margin:0}.question-classification dt{font-weight:650}.question-classification dd{margin:0 0 .25rem;overflow-wrap:anywhere}.question-classification dd:last-child{margin-bottom:0}
+main { max-width:1200px; padding:clamp(.75rem,2.5vw,2rem) }
+header, section { border:1px solid #d7e3e4; padding:clamp(1rem,2.4vw,2rem); border-radius:14px }
+header h1, section h2 { margin:0 0 .6rem; line-height:1.2 }
+header p { margin:.3rem 0 }
+#report-type, #report-theme { padding:.4rem .6rem; border:1px solid #809b93; border-radius:6px; font:inherit }
+#report-overview > label { display:block; margin:1rem 0 }
+.practice-focus { padding:.8rem 1rem; border-inline-start:4px solid #367363; background:#eef5f1; border-radius:6px }
+.practice-focus h3, .practice-focus p { margin:.25rem 0 }
+.report-dark .practice-focus { background:#293e38 }
+.report-dark :is(section,header) { border-color:#455752 }
+.practice-list { margin-top:1rem }
+.report-view a { color:#166657 }
+.report-dark .report-view a { color:#a7dfcb }
+.topic-results { min-width:42rem; font-variant-numeric:tabular-nums }
+.topic-results :is(td,th) { padding:.65rem .75rem; vertical-align:middle }
+.topic-results tbody th { padding-inline-start:calc(.75rem + var(--depth) * 1.1rem); font-weight:500 }
+.topic-results :is(td,th):is(:nth-child(2),:nth-child(3),:nth-child(4)) { text-align:right }
+.topic-results tfoot th { font-weight:600 }
+.topic-toggle { color:inherit; background:none; border:none; padding:0; font:inherit; text-align:start; cursor:pointer }
+.topic-toggle::before { content:'▸'; display:inline-block; width:1rem }
+.topic-toggle[aria-expanded="true"]::before { content:'▾' }
+</style></head><body><main>
 {% set nb = language|default('en') == 'nb' %}
+{% set report_href = '#report-overview' %}{% set tree_href = tree_link[0] if tree_link else none %}
+{% include 'student_nav.html' %}
 <header><button type="button" id="report-theme" aria-pressed="false">{{ tr('Dark mode', 'Mørk modus') }}</button><h1>{{ class_name or course_label or "Assessment progress" }}</h1><p>{{ student_name or student.anonymous_id }}</p><p>{% if course_label %}{{ course_label }} · {% endif %}{{ tr('Assessment results and progress', 'Vurderingsresultater og utvikling') }}</p><small>{{ tr('Generated ', 'Generert ') }}{{ student.generated_at }}. {{ tr('Regenerate this private snapshot to show updates.', 'Generer rapporten på nytt for å vise oppdateringer.') }}</small></header>
 <div id="report-overview">
-{% if tree_link %}<p><a href="{{ tree_link[0] }}">{{ 'Åpne' if nb else 'Open' }} {{ tree_link[1] }}</a></p>{% endif %}
 {% if draft_preview|default(false) %}<section><h2>{{ tr('Teacher-only draft preview', 'Forhåndsvisning for lærer') }}</h2><p>{{ tr('Previewing saved feedback for', 'Forhåndsviser lagret tilbakemelding for') }} {{ draft_assessment }}.</p><a href="{{ editor_url }}">{{ tr('Back to editor', 'Tilbake til redigering') }}</a><form method="post" action="{{ publish_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ draft_record.version }}"><button>{{ tr('Publish this saved draft', 'Publiser lagret utkast') }}</button></form></section>{% endif %}
 
-<label>{{ tr('Assessment type', 'Vurderingstype') }} <select aria-label="{{ tr('Assessment type', 'Vurderingstype') }}" id="report-type"><option value="">{{ tr('All types', 'Alle typer') }}</option>{% for key, label in assessment_types.items() %}<option value="{{ key }}">{{ tr(label, 'Utgangsbillett' if key == 'exit_ticket' else 'Vurdering') }}</option>{% endfor %}</select></label>
+<label>{{ tr('Assessment type', 'Vurderingstype') }} <select aria-label="{{ tr('Assessment type', 'Vurderingstype') }}" id="report-type"><option value="">{{ tr('All types', 'Alle typer') }}</option>{% for key, label in assessment_types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
 {% if classification_export is defined %}{% include 'exported_classifications.html' %}{% endif %}
-{% from 'curriculum_tree.html' import display with context %}
+
 {% for filtered in reports %}{% set view=filtered.student %}{% set report=filtered.report %}
 <div class="report-view" data-type="{{ filtered.kind }}" {% if filtered.kind %}hidden{% endif %}>
-<section><h2>{{ 'Vurderingshistorikk' if nb else 'Assessment history' }}</h2><div class="scroll"><table><thead><tr><th>{{ tr('Assessment / date', 'Vurdering / dato') }}</th><th>{{ tr('Type', 'Type') }}</th><th>{{ tr('Result', 'Resultat') }}</th><th>{{ tr('Status / percentage', 'Status / prosent') }}</th>{% if show_grades %}<th>{{ tr('Suggested grade', 'Forslag til karakter') }}</th>{% endif %}</tr></thead><tbody>
-{% for a in view.history %}<tr><td><a href="#assessment-{{ a.id }}">{{ a.name }}</a> · {{ a.date }}</td><td>{{ tr(assessment_types[a.assessment_type], 'Utgangsbillett' if a.assessment_type == 'exit_ticket' else 'Vurdering') }}</td><td>{% if a.maximum %}{{ '%g'|format(a.score) if a.score is not none else '—' }} / {{ '%g'|format(a.maximum) }}{% else %}—{% endif %}</td><td>{{ tr('Incomplete' if a.status == 'pending' else ('Recorded' if a.status == 'recorded' else a.status), {'recorded':'Vurdert','graded':'Vurdert','absent':'Fravær','exempt':'Fritatt','missing':'Mangler','pending':'Ufullstendig'}.get(a.status, a.status)) }}{% if a.percent is not none %} · {{ '%.1f'|format(a.percent) }}%{% endif %}</td>{% if show_grades %}<td>{{ a.grade if a.grade is not none else '—' }}</td>{% endif %}</tr>{% else %}<tr><td colspan="{{ 5 if show_grades else 4 }}">{{ tr('No assessments in this view.', 'Ingen vurderinger i denne visningen.') }}</td></tr>{% endfor %}</tbody></table></div></section>
+<section><h2>{{ 'Vurderingshistorikk' if nb else 'Assessment history' }}</h2><div class="scroll"><table><thead><tr><th>{{ tr('Date / assessment', 'Dato / vurdering') }}</th><th>{{ tr('Type', 'Type') }}</th><th>{{ tr('Result', 'Resultat') }}</th><th>{{ tr('Status / percentage', 'Status / prosent') }}</th>{% if show_grades %}<th>{{ tr('Suggested grade', 'Forslag til karakter') }}</th>{% endif %}</tr></thead><tbody>
+{% for a in view.history %}<tr><td><time>{{ a.date }}</time> · <a href="#assessment-{{ a.id }}">{{ a.name }}</a></td><td>{{ assessment_types[a.assessment_type] }}</td><td>{% if a.maximum %}{{ '%g'|format(a.score) if a.score is not none else '—' }} / {{ '%g'|format(a.maximum) }}{% else %}—{% endif %}</td><td>{{ tr('Incomplete' if a.status == 'pending' else ('Recorded' if a.status == 'recorded' else a.status), {'recorded':'Vurdert','graded':'Vurdert','absent':'Fravær','exempt':'Fritatt','missing':'Mangler','pending':'Ufullstendig'}.get(a.status, a.status)) }}{% if a.percent is not none %} · {{ '%.1f'|format(a.percent) }}%{% endif %}</td>{% if show_grades %}<td>{{ a.grade if a.grade is not none else '—' }}</td>{% endif %}</tr>{% else %}<tr><td colspan="{{ 5 if show_grades else 4 }}">{{ tr('No assessments in this view.', 'Ingen vurderinger i denne visningen.') }}</td></tr>{% endfor %}</tbody></table></div></section>
 <section><h2>{{ 'Ferdigheter og handlingsverb' if nb else 'Skills and action verbs' }}</h2><p><small>{{ tr('Only graded marks count, including zero. Categories overlap; percentages are not additive.', 'Bare registrerte poeng teller, også null. Kategorier kan overlappe, så prosentene kan ikke summeres.') }}</small></p>
 {% for category, group in report.groups.items() %}{% if group.rows %}<details{% if not group.has_graded %} class="no-graded-evidence"{% endif %}><summary>{{ group.label|default(category) }}{% if not group.has_graded %} · {{ tr('No graded evidence', 'Ingen registrerte poeng') }}{% endif %}</summary><p>{{ group.unknown }} {{ tr('questions have no classification in this category.', 'oppgaver mangler klassifisering i denne kategorien.') }}</p><div class="scroll"><table><thead><tr><th>{{ tr('Tag', 'Kategori') }}</th><th>{{ tr('Graded marks', 'Registrerte poeng') }}</th><th>{{ tr('Performance', 'Resultat') }}</th><th>{{ tr('Evidence', 'Vurderingsgrunnlag') }}</th></tr></thead><tbody>{% for row in group.rows %}<tr{% if not row.count %} class="no-graded-evidence"{% endif %}><td>{{ row.label }}</td><td>{{ '%g'|format(row.score) }}/{{ '%g'|format(row.maximum) }}</td><td>{{ ('%.1f'|format(row.percent) ~ '%') if row.percent is not none else tr('No graded evidence', 'Ingen registrerte poeng') }}</td><td>{{ row.count }}{{ tr(' graded · ', ' vurdert · ') }}{{ row.ungraded }}{{ tr(' ungraded · ', ' ikke vurdert · ') }}{{ tr(row.pattern, {'Insufficient evidence':'For lite vurderingsgrunnlag','Strength':'Styrke','Developing':'Under utvikling','Low performance':'Lav måloppnåelse'}.get(row.pattern, row.pattern)) }}</td></tr>{% endfor %}</tbody></table></div></details>{% else %}<p class="no-graded-evidence">{{ group.label|default(category) }} · {{ tr('No configured values', 'Ingen verdier er satt opp') }}</p>{% endif %}{% else %}<p>{{ tr('No classification categories configured.', 'Ingen klassifiseringskategorier er satt opp.') }}</p>{% endfor %}</section>
-<section><h2>{{ 'Resultater etter læreplanmål' if nb else 'Curriculum performance' }}</h2>{{ display(report.curriculum_tree) }}{% if not report.curriculum_tree %}<p>{{ tr('No curriculum configured.', 'Ingen læreplan er satt opp.') }}</p>{% endif %}<div class="curriculum-part curriculum-leaf{% if not report.unclassified.count %} no-graded-evidence{% endif %}">{{ tr('Unclassified', 'Uklassifisert') }}{% if report.unclassified.count or report.unclassified.ungraded %} · {{ report.unclassified.count }}{{ tr(' graded · ', ' vurdert · ') }}{{ report.unclassified.ungraded }}{{ tr(" ungraded", " ikke vurdert") }}{% if report.unclassified.percent is not none %} · {{ '%g'|format(report.unclassified.score) }}/{{ '%g'|format(report.unclassified.maximum) }} · {{ '%.1f'|format(report.unclassified.percent) }}%{% else %} · {{ tr('No graded evidence', 'Ingen registrerte poeng') }}{% endif %}{% else %} · {{ tr('No question evidence', 'Ingen vurderingsgrunnlag på oppgavenivå') }}{% endif %}</div></section>
-<section><h2>{{ 'Tilbakemelding og forslag til øving' if nb else 'Teacher feedback and suggested revision' }}</h2>{% for feedback in view.feedback %}<article><h3>{{ feedback.assessment }}</h3><p style="white-space:pre-wrap">{{ feedback.comment }}</p><ul>{% for task in feedback.tasks %}<li>{{ task }}</li>{% endfor %}</ul></article>{% else %}<p>{{ tr('No published feedback yet.', 'Ingen publiserte tilbakemeldinger ennå.') }}</p>{% endfor %}
-{% include 'next_plan_snapshot.html' %}
-{% for task in view.revision %}<p><strong>{{ task.assessment }}{{ tr(' · Question ', ' · Oppgave ') }}{{ task.number }}</strong> · {{ '%g'|format(task.score) }}/{{ '%g'|format(task.marks) }}. {{ tr('Revisit your method and discuss it with your teacher.', 'Se over framgangsmåten din og snakk med læreren om det du er usikker på.') }}</p>{% endfor %}</section></div>{% endfor %}
+{% include 'curriculum_results.html' %}
+<section>
+  <h2>{{ tr('Feedback and practice', 'Tilbakemelding og øving') }}</h2>
+  {% for feedback in view.feedback %}
+    <article><h3>{{ feedback.assessment }}</h3><p style="white-space:pre-wrap">{{ feedback.comment }}</p>
+    {% if feedback.tasks %}<ul>{% for task in feedback.tasks %}<li>{{ task }}</li>{% endfor %}</ul>{% endif %}</article>
+  {% endfor %}
+  {% set focus = view.next_plan.focus or view.revision|first %}
+  {% if focus %}
+    <div class="practice-focus">
+      <h3>{{ tr('Start here', 'Start her') }} · {{ focus.label or (tr('Question', 'Oppgave') ~ ' ' ~ focus.number) }}</h3>
+      <p><a href="#assessment-{{ focus.assessment_id }}">{{ focus.assessment }}</a> · {{ tr('Question', 'Oppgave') }} {{ focus.number }} · {{ '%g'|format(focus.score) }}/{{ '%g'|format(focus.marks) }} {{ tr('marks', 'poeng') }}</p>
+      <p>{{ tr('Try the question again and explain your reasoning.', 'Prøv oppgaven på nytt og forklar hvordan du tenker.') }}</p>
+    </div>
+    {% set others = view.revision|rejectattr('question_id', 'equalto', focus.question_id)|list %}
+    {% if others %}<details class="practice-list"><summary>{{ tr('More questions to practise', 'Flere oppgaver å øve på') }} ({{ others|length }})</summary>
+      <ul>{% for task in others %}<li><a href="#assessment-{{ task.assessment_id }}">{{ task.assessment }}</a> · {{ tr('Question','Oppgave') }} {{ task.number }} · {{ '%g'|format(task.score) }}/{{ '%g'|format(task.marks) }}</li>{% endfor %}</ul>
+    </details>{% endif %}
+  {% elif not view.feedback %}<p>{{ tr('No feedback or practice suggestions yet.', 'Ingen tilbakemeldinger eller øvingsforslag ennå.') }}</p>{% endif %}
+</section></div>{% endfor %}
 </div>
 {% for assessment in student.history %}
 <section id="assessment-{{ assessment.id }}" class="assessment-page" hidden>
   <a href="#report-overview">← {{ tr('Assessment history', 'Vurderingshistorikk') }}</a>
   <h2 tabindex="-1">{{ assessment.name }}</h2>
   <p>{{ assessment.date }}{% if assessment.grade is not none %} · {{ tr('Suggested grade', 'Forslag til karakter') }} {{ assessment.grade }}{% endif %}</p>
-  <div class="scroll"><table><thead><tr><th>{{ 'Oppgave' if nb else 'Question' }}</th><th>{{ 'Poeng' if nb else 'Marks' }}</th><th>Status</th><th>{{ 'Klassifisering' if nb else 'Classification' }}</th></tr></thead><tbody>
+  <div class="scroll"><table><thead><tr><th>{{ 'Oppgave' if nb else 'Question' }}</th><th>{{ 'Resultat' if nb else 'Result' }}</th><th>Status</th><th>{{ 'Klassifisering' if nb else 'Classification' }}</th></tr></thead><tbody>
   {% for question in reports[0].report.questions | selectattr('assessment_id', 'equalto', assessment.id) %}
     <tr><td><strong>{{ question.number }}</strong>{% if question.text %}<div class="question-text">{{ question.text }}</div>{% endif %}</td><td>{% if question.mode == 'points' %}{{ '%g'|format(question.score) if question.score is not none else '—' }} / {{ '%g'|format(question.maximum) }}
 {% elif question.mode == 'level' %}{{ {'low':tr('Low','Lav'), 'medium':tr('Medium','Middels'), 'high':tr('High','Høy')}.get(question.feedback, '—') }}
-{% else %}{{ question.feedback or '—' }}{% endif %}</td><td>{{ {'graded':'Vurdert','absent':'Fravær','exempt':'Fritatt','missing':'Mangler','pending':'Ikke vurdert'}.get(question.status, question.status) if nb else question.status|capitalize }}</td>
+{% else %}<span class="question-text">{{ question.feedback or '—' }}</span>{% endif %}</td><td>{{ {'graded':'Vurdert','recorded':'Registrert','absent':'Fravær','exempt':'Fritatt','missing':'Mangler','pending':'Ikke vurdert'}.get(question.status, question.status) if nb else question.status|capitalize }}</td>
       <td>{% if question.curriculum or question.classifications or question.action_verb or question.scope %}
         <dl class="question-classification">
           {% if question.curriculum %}<dt>{{ 'Læreplan' if nb else 'Curriculum' }}</dt><dd>{{ question.curriculum|join(' · ') }}</dd>{% endif %}
@@ -43,6 +82,24 @@
 </section>
 {% endfor %}
 <script>
+for (const body of document.querySelectorAll('.topic-results tbody')) {
+  for (const row of body.rows) {
+    row.hidden = Number(row.dataset.depth) > 0;
+    row.querySelector('.topic-toggle')?.setAttribute('aria-expanded', 'false');
+  }
+  body.addEventListener('click', event => {
+    const button = event.target.closest('.topic-toggle');
+    if (!button) return;
+    const row = button.closest('tr');
+    const depth = Number(row.dataset.depth);
+    const expand = button.getAttribute('aria-expanded') === 'false';
+    button.setAttribute('aria-expanded', String(expand));
+    for (let child = row.nextElementSibling; child && Number(child.dataset.depth) > depth; child = child.nextElementSibling) {
+      child.hidden = !expand || Number(child.dataset.depth) !== depth + 1;
+      child.querySelector('.topic-toggle')?.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
 const overview = document.getElementById('report-overview');
 const assessmentPages = Array.from(document.querySelectorAll('.assessment-page'));
 function showAssessment() {

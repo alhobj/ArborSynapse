@@ -1,3 +1,11 @@
-<h2>Suggested next steps</h2><p>{{ plan.reason }}</p>
-{% if plan.focus %}<p><strong>{{ plan.focus.label }}</strong> · {{ plan.focus.assessment }} · Question {{ plan.focus.number }} · {{ '%g'|format(plan.focus.score) }}/{{ '%g'|format(plan.focus.marks) }}</p><p>Revisit this curriculum part, explain your method, and discuss any remaining uncertainty with your teacher.</p>{% endif %}
-{% if plan.unmapped %}<p>{{ plan.unmapped }} graded questions have no curriculum references.</p>{% endif %}
+{% set reasons_nb = {
+  'Your teacher can connect this class to a curriculum to enable linked next steps. Your existing feedback and revision plan are still available.': 'Læreren kan koble klassen til en læreplan for å vise øvingsforslag knyttet til fagtreet. Du finner fortsatt tilbakemeldingene og øvingsplanen din.',
+  'Some graded questions still need reviewed curriculum links. Ask your teacher to review them.': 'Noen vurderte oppgaver mangler koblinger til fagtreet. Be læreren se på dem.',
+  'No graded, linked question with lost marks in this view. This does not establish mastery of the whole curriculum.': 'Ingen av de vurderte oppgavene som er knyttet til fagtreet, har poengtrekk i denne visningen.',
+  'The curriculum links need teacher review.': 'Læreren må kontrollere koblingene til fagtreet.',
+  'Revisit one graded question with marks to recover. Evidence suggests a focus, not mastery of a whole topic.': 'Gå tilbake til en oppgave der du kan hente flere poeng. Oppgaven gir deg et konkret sted å begynne å øve.',
+  'Start with one graded question with marks to recover; this is a practice suggestion, not a diagnosis of a whole topic.': 'Start med en vurdert oppgave der du kan hente flere poeng.'
+} %}
+<h2>{{ tr('Suggested next steps', 'Forslag til neste steg') }}</h2><p>{{ tr(plan.reason, reasons_nb.get(plan.reason, plan.reason)) }}</p>
+{% if plan.focus %}<p><strong>{{ plan.focus.label }}</strong> · {{ plan.focus.assessment }} · {{ tr('Question', 'Oppgave') }} {{ plan.focus.number }} · {{ '%g'|format(plan.focus.score) }}/{{ '%g'|format(plan.focus.marks) }}</p><p>{{ tr('Revisit this curriculum part, explain your method, and discuss any remaining uncertainty with your teacher.', 'Gå tilbake til dette emnet, forklar framgangsmåten din og snakk med læreren om det du fortsatt er usikker på.') }}</p>{% endif %}
+{% if plan.unmapped %}<p>{{ plan.unmapped }} {{ tr('graded questions have no curriculum references.', 'vurderte oppgaver mangler kobling til fagtreet.') }}</p>{% endif %}
